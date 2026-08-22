@@ -2,9 +2,26 @@
   "name": "survey-night",
   "private": true,
   "description": "Live play-at-home survey game",
+  "bin": "scripts/desktop-host.js",
   "scripts": {
     "start": "node scripts/house-server.js",
+    "desktop": "node scripts/desktop-host.js",
+    "pack": "node scripts/pack-desktop.js",
     "test": "node --test test/*.test.js",
     "extract": "node scripts/extract-bank.js"
+  },
+  "pkg": {
+    "assets": [
+      "survey-night/**/*"
+    ],
+    "scripts": [
+      "scripts/house-server.js",
+      "survey-night/js/room.js",
+      "survey-night/js/house.js"
+    ],
+    "targets": [
+      "node22-win-x64"
+    ],
+    "outputPath": "dist"
   }
 }

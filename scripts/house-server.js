@@ -13,7 +13,15 @@ const Room = require("../survey-night/js/room.js");
 const House = require("../survey-night/js/house.js");
 
 const DEFAULT_PORT = 8787;
-const ROOT = path.resolve(__dirname, "..", "survey-night");
+
+function defaultGameRoot() {
+  return path.resolve(__dirname, "..", "survey-night");
+}
+
+function isInsideRoot(root, full) {
+  const rel = path.relative(root, full);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -39,7 +47,8 @@ function advertisedLan(port, nics) {
   };
 }
 
-function safeFile(urlPath) {
+function safeFile(urlPath, rootDir) {
+  const root = path.resolve(rootDir || defaultGameRoot());
   const raw = String(urlPath || "/").split("?")[0];
   let rel;
   try {
@@ -48,8 +57,8 @@ function safeFile(urlPath) {
     return null;
   }
   if (rel === "/") rel = "/index.html";
-  const full = path.normalize(path.join(ROOT, rel));
-  if (full !== ROOT && !full.startsWith(ROOT + path.sep)) return null;
+  const full = path.normalize(path.join(root, rel));
+  if (!isInsideRoot(root, full)) return null;
   return full;
 }
 
@@ -94,6 +103,7 @@ function createHouseServer(options) {
   const opts = options || {};
   const house = opts.house || House.createHouse();
   const clients = new Set();
+  const root = path.resolve(opts.root || defaultGameRoot());
   let listenPort = opts.port == null ? DEFAULT_PORT : opts.port;
 
   function broadcast(envelope) {
@@ -108,7 +118,7 @@ function createHouseServer(options) {
   }
 
   function serveStatic(req, res) {
-    const file = safeFile(req.url);
+    const file = safeFile(req.url, root);
     if (!file) {
       send(res, 403, { "Content-Type": "text/plain; charset=utf-8" }, "Forbidden\n");
       return;
@@ -135,6 +145,13 @@ function createHouseServer(options) {
       const addr = server.address();
       const port = addr && addr.port ? addr.port : listenPort;
       sendJson(res, 200, advertisedLan(port, opts.nics));
+      return;
+    }
+
+    if (pathname === "/house/new-night" && req.method === "POST") {
+      const snap = house.newNight();
+      broadcast(snap);
+      sendJson(res, 200, { ok: true, snapshot: snap });
       return;
     }
 
@@ -254,4 +271,6 @@ module.exports = {
   advertisedLan,
   createHouseServer,
   safeFile,
+  defaultGameRoot,
+  isInsideRoot,
 };

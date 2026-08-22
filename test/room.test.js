@@ -233,6 +233,15 @@ test("an expired family seat can be claimed by a later phone", () => {
   assert.equal(reused.seats.left.id, "left-new");
 });
 
+test("a later TV night drops leftover live state instead of resuming it", () => {
+  const leftover = { phase: "playing", version: 9, roundIndex: 1 };
+  const idle = { phase: "idle", version: 0 };
+  assert.equal(Room.adoptForNight(idle, leftover, 5, 4).phase, "idle");
+  assert.equal(Room.adoptForNight(leftover, idle, 5, 5).phase, "playing");
+  assert.equal(Room.authorizeAction("tv", { type: "NEW_NIGHT" }).ok, true);
+  assert.equal(Room.authorizeAction("host", { type: "NEW_NIGHT" }).ok, false);
+});
+
 test("host reload adopt prefers live in-progress state over idle start", () => {
   const live = { phase: "playing", version: 9, roundIndex: 1 };
   const idle = { phase: "idle", version: 0 };

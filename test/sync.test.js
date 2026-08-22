@@ -13,6 +13,7 @@ test("living-room sync is the local house, not a public MQTT broker", () => {
   assert.equal(paths.events, "/house/events");
   assert.equal(paths.snapshot, "/house/snapshot");
   assert.equal(paths.lan, "/lan.json");
+  assert.equal(paths.newNight, "/house/new-night");
 });
 
 test("TV, host, and team phones join the default house with no code", () => {

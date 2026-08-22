@@ -121,6 +121,12 @@
   function authorizeAction(role, action) {
     const type = action && action.type;
     if (!type) return { ok: false, reason: "Missing action." };
+    if (type === "NEW_NIGHT") {
+      return role === "tv"
+        ? { ok: true }
+        : { ok: false, reason: "Only the TV starts a new night." };
+    }
+
     if (role === "host") return { ok: true };
 
     if (type === "CLAIM_SEAT") {
@@ -310,6 +316,13 @@
     return incoming;
   }
 
+  function adoptForNight(incoming, current, incomingNight, currentNight) {
+    if (incomingNight && currentNight && incomingNight !== currentNight) {
+      return incoming == null ? { phase: "idle", version: 0 } : incoming;
+    }
+    return preferLiveGame(incoming, current);
+  }
+
   function decideHostClaim(input) {
     const opts = input || {};
     const now = typeof opts.now === "number" ? opts.now : 0;
@@ -377,6 +390,7 @@
       settings: src.settings || null,
       hostClaim: src.hostClaim || null,
       seats: src.seats ? normalizeSeats(src.seats) : null,
+      nightId: typeof src.nightId === "number" ? src.nightId : 0,
     };
   }
 
@@ -432,6 +446,7 @@
     isLiveGame,
     shouldRetainPublish,
     preferLiveGame,
+    adoptForNight,
     decideHostClaim,
     isExpiredClaim,
     tryClaimHost,

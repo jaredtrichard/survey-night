@@ -25,6 +25,7 @@
   let awaitingResetConfirm = false;
   let liveStatus = "connecting";
   let pendingRemote = [];
+  let nightId = 0;
 
   function esc(text) {
     return String(text == null ? "" : text)
@@ -87,7 +88,7 @@
   }
 
   function publish(opts) {
-    if (!holdingHost || !net) return;
+    if (!holdingHost || !net || !nightId) return;
     const outgoing = game.getState();
     if (!Room.shouldRetainPublish(outgoing, seenGame)) return;
     seats = Room.reclaimSeats(seats, Date.now(), Room.HOST_TTL_MS);
@@ -95,6 +96,7 @@
       settings: settings,
       hostClaim: currentClaim(),
       seats: seats,
+      nightId: nightId,
     });
     seenGame = outgoing;
     if (!opts || opts.render !== false) render();
@@ -685,10 +687,29 @@
     onState: function (envelope) {
       if (envelope.clientId === tabId) return;
       receivedSnapshot = true;
+      const incomingNight = envelope.nightId || 0;
+      if (incomingNight && nightId && incomingNight !== nightId) {
+        nightId = incomingNight;
+        seats = envelope.seats
+          ? Room.reclaimSeats(envelope.seats, Date.now(), Room.HOST_TTL_MS)
+          : Room.emptySeats();
+        seenClaim = envelope.hostClaim || null;
+        myClaim = null;
+        seenGame = Room.isLiveGame(envelope.game) ? envelope.game : null;
+        game = seenGame ? SurveyNight.createGame(seenGame) : SurveyNight.createGame();
+        holdingHost = false;
+        claimReady = false;
+        pendingRemote = [];
+        if (envelope.settings) settings = SurveyNightSettings.normalize(envelope.settings);
+        considerClaim();
+        render();
+        return;
+      }
+      if (incomingNight && !nightId) nightId = incomingNight;
       seenClaim = envelope.hostClaim || seenClaim;
       if (envelope.game) {
         const liveLocal = Room.isLiveGame(game.getState()) ? game.getState() : seenGame;
-        seenGame = Room.preferLiveGame(envelope.game, liveLocal);
+        seenGame = Room.adoptForNight(envelope.game, liveLocal, incomingNight, nightId);
       }
       if (envelope.seats) seats = Room.reclaimSeats(envelope.seats, Date.now(), Room.HOST_TTL_MS);
       if (envelope.settings) settings = SurveyNightSettings.normalize(envelope.settings);

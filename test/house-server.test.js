@@ -135,6 +135,7 @@ test("house server seats two phones after stale claims and refuses idle wipe", a
         clientId: "host-reload",
         hostClaim: { id: "host-reload", at: now, since: now },
         game: { phase: "idle", version: 0 },
+        nightId: 1,
       })
     );
     assert.equal(idle.body.accepted, false);
@@ -142,6 +143,27 @@ test("house server seats two phones after stale claims and refuses idle wipe", a
     assert.equal(snap.body.game.phase, "playing");
     assert.equal(snap.body.seats.left.id, "phone-a");
     assert.equal(snap.body.seats.right.id, "phone-b");
+  } finally {
+    await close(server);
+  }
+});
+
+test("POST /house/new-night wipes leftover live state", async () => {
+  const house = House.createHouse({
+    nightId: 2,
+    game: { phase: "playing", version: 8 },
+    seats: { left: { id: "old", at: Date.now(), since: Date.now() }, right: null },
+  });
+  const server = createHouseServer({ house: house, nics: {} });
+  const port = await listen(server);
+  try {
+    const reset = await postJson(port, "/house/new-night", {});
+    assert.equal(reset.body.ok, true);
+    assert.equal(reset.body.snapshot.game, null);
+    assert.equal(reset.body.snapshot.seats.left, null);
+    assert.ok(reset.body.snapshot.nightId > 2);
+    const snap = await getJson(port, "/house/snapshot");
+    assert.equal(snap.body.game, null);
   } finally {
     await close(server);
   }
