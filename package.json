@@ -1,0 +1,9 @@
+{
+  "name": "survey-night",
+  "private": true,
+  "description": "Live play-at-home survey game",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "extract": "node scripts/extract-bank.js"
+  }
+}

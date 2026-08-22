@@ -1,0 +1,1686 @@
+{
+  "source": "Extracted from the existing host answer key and seeded game sheet.",
+  "rounds": [
+    {
+      "prompt": "Name something that gets harder to do as you get older",
+      "answers": [
+        {
+          "text": "Get up off the floor",
+          "points": 22
+        },
+        {
+          "text": "Sleep through the night",
+          "points": 19
+        },
+        {
+          "text": "Learn new technology",
+          "points": 16
+        },
+        {
+          "text": "Stay up late",
+          "points": 14
+        },
+        {
+          "text": "Read small print",
+          "points": 12
+        },
+        {
+          "text": "Remember names",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name a reason you might whisper in your own home",
+      "answers": [
+        {
+          "text": "Baby is sleeping",
+          "points": 27
+        },
+        {
+          "text": "Gossiping on the phone",
+          "points": 21
+        },
+        {
+          "text": "Planning a surprise",
+          "points": 15
+        },
+        {
+          "text": "Someone's in trouble",
+          "points": 13
+        },
+        {
+          "text": "Sneaking a snack",
+          "points": 8
+        },
+        {
+          "text": "Talking about the neighbors",
+          "points": 7
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people pretend to understand but don't",
+      "answers": [
+        {
+          "text": "Taxes",
+          "points": 24
+        },
+        {
+          "text": "Wine descriptions",
+          "points": 18
+        },
+        {
+          "text": "Cryptocurrency",
+          "points": 16
+        },
+        {
+          "text": "Insurance policies",
+          "points": 14
+        },
+        {
+          "text": "Modern art",
+          "points": 11
+        },
+        {
+          "text": "Football rules",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name an excuse people give for canceling plans",
+      "answers": [
+        {
+          "text": "Feeling sick",
+          "points": 29
+        },
+        {
+          "text": "Family emergency",
+          "points": 20
+        },
+        {
+          "text": "Too tired",
+          "points": 17
+        },
+        {
+          "text": "Work ran late",
+          "points": 13
+        },
+        {
+          "text": "Car trouble",
+          "points": 9
+        },
+        {
+          "text": "I forgot",
+          "points": 6
+        }
+      ]
+    },
+    {
+      "prompt": "Name something you'd hate for your boss to see on your screen",
+      "answers": [
+        {
+          "text": "Your resume",
+          "points": 31
+        },
+        {
+          "text": "Job listings",
+          "points": 19
+        },
+        {
+          "text": "Gossip about them",
+          "points": 16
+        },
+        {
+          "text": "Vacation shopping",
+          "points": 12
+        },
+        {
+          "text": "Social media",
+          "points": 11
+        },
+        {
+          "text": "A game",
+          "points": 7
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people rehearse before saying it",
+      "answers": [
+        {
+          "text": "A marriage proposal",
+          "points": 23
+        },
+        {
+          "text": "Asking for a raise",
+          "points": 21
+        },
+        {
+          "text": "Breaking up",
+          "points": 17
+        },
+        {
+          "text": "An apology",
+          "points": 14
+        },
+        {
+          "text": "A wedding toast",
+          "points": 13
+        },
+        {
+          "text": "Quitting a job",
+          "points": 8
+        }
+      ]
+    },
+    {
+      "prompt": "Name a place where you always lose track of time",
+      "answers": [
+        {
+          "text": "Scrolling your phone",
+          "points": 26
+        },
+        {
+          "text": "A casino",
+          "points": 18
+        },
+        {
+          "text": "A big-box store",
+          "points": 16
+        },
+        {
+          "text": "The couch",
+          "points": 13
+        },
+        {
+          "text": "A bookstore",
+          "points": 10
+        },
+        {
+          "text": "The shower",
+          "points": 8
+        }
+      ]
+    },
+    {
+      "prompt": "Name something a burglar would be disappointed to find",
+      "answers": [
+        {
+          "text": "Fake jewelry",
+          "points": 24
+        },
+        {
+          "text": "An empty safe",
+          "points": 21
+        },
+        {
+          "text": "An ancient TV",
+          "points": 16
+        },
+        {
+          "text": "A big dog",
+          "points": 14
+        },
+        {
+          "text": "Nothing but bills",
+          "points": 10
+        },
+        {
+          "text": "Another burglar",
+          "points": 6
+        }
+      ]
+    },
+    {
+      "prompt": "Name something you only clean when guests are coming",
+      "answers": [
+        {
+          "text": "The bathroom",
+          "points": 25
+        },
+        {
+          "text": "Baseboards",
+          "points": 17
+        },
+        {
+          "text": "Under the couch",
+          "points": 16
+        },
+        {
+          "text": "The fridge",
+          "points": 13
+        },
+        {
+          "text": "Windows",
+          "points": 12
+        },
+        {
+          "text": "The oven",
+          "points": 8
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people lie about on dating profiles",
+      "answers": [
+        {
+          "text": "Their age",
+          "points": 28
+        },
+        {
+          "text": "Their height",
+          "points": 24
+        },
+        {
+          "text": "Their weight",
+          "points": 15
+        },
+        {
+          "text": "Their job",
+          "points": 12
+        },
+        {
+          "text": "Their photos",
+          "points": 11
+        },
+        {
+          "text": "Their income",
+          "points": 7
+        }
+      ]
+    },
+    {
+      "prompt": "Name something you do at a wedding but nowhere else",
+      "answers": [
+        {
+          "text": "Throw rice",
+          "points": 23
+        },
+        {
+          "text": "Catch a bouquet",
+          "points": 20
+        },
+        {
+          "text": "Do the chicken dance",
+          "points": 18
+        },
+        {
+          "text": "Clink glasses to make people kiss",
+          "points": 15
+        },
+        {
+          "text": "Wear a corsage",
+          "points": 13
+        },
+        {
+          "text": "Cut a giant cake",
+          "points": 11
+        }
+      ]
+    },
+    {
+      "prompt": "Name a sound that instantly wakes a sleeping parent",
+      "answers": [
+        {
+          "text": "A crying baby",
+          "points": 30
+        },
+        {
+          "text": "Glass breaking",
+          "points": 21
+        },
+        {
+          "text": "The dog throwing up",
+          "points": 16
+        },
+        {
+          "text": "Footsteps",
+          "points": 13
+        },
+        {
+          "text": "A door opening",
+          "points": 11
+        },
+        {
+          "text": "Total silence",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people hide when company drops by unannounced",
+      "answers": [
+        {
+          "text": "Dirty laundry",
+          "points": 26
+        },
+        {
+          "text": "Dishes in the sink",
+          "points": 22
+        },
+        {
+          "text": "Themselves",
+          "points": 15
+        },
+        {
+          "text": "Clutter (in a closet)",
+          "points": 14
+        },
+        {
+          "text": "Snacks",
+          "points": 12
+        },
+        {
+          "text": "The pet mess",
+          "points": 11
+        }
+      ]
+    },
+    {
+      "prompt": "Name a job where crying at work would be alarming",
+      "answers": [
+        {
+          "text": "Surgeon",
+          "points": 28
+        },
+        {
+          "text": "Pilot",
+          "points": 25
+        },
+        {
+          "text": "Police officer",
+          "points": 14
+        },
+        {
+          "text": "Dentist",
+          "points": 12
+        },
+        {
+          "text": "Judge",
+          "points": 11
+        },
+        {
+          "text": "Clown",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "prompt": "Name something you'd find in a teenager's bedroom that would confuse your grandparents",
+      "answers": [
+        {
+          "text": "A gaming setup",
+          "points": 24
+        },
+        {
+          "text": "An LED light wall",
+          "points": 20
+        },
+        {
+          "text": "A ring light",
+          "points": 17
+        },
+        {
+          "text": "Energy drink cans",
+          "points": 15
+        },
+        {
+          "text": "A hydro flask collection",
+          "points": 13
+        },
+        {
+          "text": "Nothing — it's too messy to tell",
+          "points": 11
+        }
+      ]
+    },
+    {
+      "prompt": "Name a reason people fake being on the phone",
+      "answers": [
+        {
+          "text": "Avoiding a talker",
+          "points": 31
+        },
+        {
+          "text": "Looking busy",
+          "points": 22
+        },
+        {
+          "text": "Skipping a salesperson",
+          "points": 17
+        },
+        {
+          "text": "Feeling awkward alone",
+          "points": 14
+        },
+        {
+          "text": "Dodging an ex",
+          "points": 9
+        },
+        {
+          "text": "Escaping a date",
+          "points": 7
+        }
+      ]
+    },
+    {
+      "prompt": "Name something that always breaks right after the warranty ends",
+      "answers": [
+        {
+          "text": "Phone",
+          "points": 26
+        },
+        {
+          "text": "Washer or dryer",
+          "points": 22
+        },
+        {
+          "text": "Car",
+          "points": 19
+        },
+        {
+          "text": "TV",
+          "points": 13
+        },
+        {
+          "text": "Dishwasher",
+          "points": 11
+        },
+        {
+          "text": "Laptop",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people argue about on road trips",
+      "answers": [
+        {
+          "text": "Directions",
+          "points": 27
+        },
+        {
+          "text": "The music",
+          "points": 22
+        },
+        {
+          "text": "Bathroom stops",
+          "points": 17
+        },
+        {
+          "text": "The temperature",
+          "points": 13
+        },
+        {
+          "text": "Who's driving",
+          "points": 12
+        },
+        {
+          "text": "Snacks",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name a food people claim to hate until it's free",
+      "answers": [
+        {
+          "text": "Fruitcake",
+          "points": 21
+        },
+        {
+          "text": "Donuts at work",
+          "points": 20
+        },
+        {
+          "text": "Fast food",
+          "points": 18
+        },
+        {
+          "text": "Candy corn",
+          "points": 16
+        },
+        {
+          "text": "Office pizza",
+          "points": 14
+        },
+        {
+          "text": "Samples at the store",
+          "points": 11
+        }
+      ]
+    },
+    {
+      "prompt": "Name something you'd hate to hear your pilot say",
+      "answers": [
+        {
+          "text": "Oops",
+          "points": 29
+        },
+        {
+          "text": "Anyone know how to fly?",
+          "points": 21
+        },
+        {
+          "text": "We're out of fuel",
+          "points": 18
+        },
+        {
+          "text": "Where are we?",
+          "points": 14
+        },
+        {
+          "text": "Hold my coffee",
+          "points": 10
+        },
+        {
+          "text": "First day!",
+          "points": 8
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people save for a special occasion and never use",
+      "answers": [
+        {
+          "text": "Fancy dishes",
+          "points": 26
+        },
+        {
+          "text": "Nice candles",
+          "points": 20
+        },
+        {
+          "text": "A good bottle of wine",
+          "points": 17
+        },
+        {
+          "text": "Expensive perfume",
+          "points": 14
+        },
+        {
+          "text": "Fancy towels",
+          "points": 13
+        },
+        {
+          "text": "A gift card",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "prompt": "Name a place where it's impossible to leave quickly",
+      "answers": [
+        {
+          "text": "A family party",
+          "points": 23
+        },
+        {
+          "text": "The DMV",
+          "points": 21
+        },
+        {
+          "text": "Church",
+          "points": 17
+        },
+        {
+          "text": "A casino",
+          "points": 14
+        },
+        {
+          "text": "Grandma's house",
+          "points": 13
+        },
+        {
+          "text": "Costco",
+          "points": 12
+        }
+      ]
+    },
+    {
+      "prompt": "Name something a kid would trade their sibling for",
+      "answers": [
+        {
+          "text": "A puppy",
+          "points": 27
+        },
+        {
+          "text": "Candy",
+          "points": 22
+        },
+        {
+          "text": "Video games",
+          "points": 18
+        },
+        {
+          "text": "Money",
+          "points": 15
+        },
+        {
+          "text": "A phone",
+          "points": 11
+        },
+        {
+          "text": "Peace and quiet",
+          "points": 7
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people do in the car when they think no one's watching",
+      "answers": [
+        {
+          "text": "Sing loudly",
+          "points": 29
+        },
+        {
+          "text": "Pick their nose",
+          "points": 24
+        },
+        {
+          "text": "Dance",
+          "points": 16
+        },
+        {
+          "text": "Talk to themselves",
+          "points": 14
+        },
+        {
+          "text": "Fix their hair",
+          "points": 9
+        },
+        {
+          "text": "Eat messily",
+          "points": 8
+        }
+      ]
+    },
+    {
+      "prompt": "Name an event where you can't tell anyone they're doing a bad job",
+      "answers": [
+        {
+          "text": "A kid's recital",
+          "points": 25
+        },
+        {
+          "text": "A funeral",
+          "points": 21
+        },
+        {
+          "text": "A wedding speech",
+          "points": 18
+        },
+        {
+          "text": "Karaoke",
+          "points": 14
+        },
+        {
+          "text": "A potluck",
+          "points": 12
+        },
+        {
+          "text": "Church choir",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "prompt": "Name something that's free but people still complain about",
+      "answers": [
+        {
+          "text": "Wi-Fi",
+          "points": 24
+        },
+        {
+          "text": "Advice",
+          "points": 21
+        },
+        {
+          "text": "Office coffee",
+          "points": 18
+        },
+        {
+          "text": "Samples",
+          "points": 14
+        },
+        {
+          "text": "Compliments",
+          "points": 12
+        },
+        {
+          "text": "Air (at gas stations... used to be)",
+          "points": 11
+        }
+      ]
+    },
+    {
+      "prompt": "Name something you're not supposed to do at a funeral",
+      "answers": [
+        {
+          "text": "Laugh",
+          "points": 28
+        },
+        {
+          "text": "Take selfies",
+          "points": 22
+        },
+        {
+          "text": "Answer your phone",
+          "points": 19
+        },
+        {
+          "text": "Fall asleep",
+          "points": 13
+        },
+        {
+          "text": "Talk business",
+          "points": 10
+        },
+        {
+          "text": "Clap",
+          "points": 8
+        }
+      ]
+    },
+    {
+      "prompt": "Name a skill people claim on resumes but don't have",
+      "answers": [
+        {
+          "text": "Excel",
+          "points": 26
+        },
+        {
+          "text": "A second language",
+          "points": 22
+        },
+        {
+          "text": "Leadership",
+          "points": 18
+        },
+        {
+          "text": "Public speaking",
+          "points": 14
+        },
+        {
+          "text": "Attention to detail",
+          "points": 11
+        },
+        {
+          "text": "Teamwork",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people steal from hotel rooms",
+      "answers": [
+        {
+          "text": "Shampoo bottles",
+          "points": 27
+        },
+        {
+          "text": "Towels",
+          "points": 23
+        },
+        {
+          "text": "Pens",
+          "points": 16
+        },
+        {
+          "text": "Slippers",
+          "points": 13
+        },
+        {
+          "text": "Coffee pods",
+          "points": 12
+        },
+        {
+          "text": "The Bible",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name a moment when time moves the slowest",
+      "answers": [
+        {
+          "text": "The last hour of work",
+          "points": 26
+        },
+        {
+          "text": "Waiting at the doctor",
+          "points": 21
+        },
+        {
+          "text": "A boring meeting",
+          "points": 18
+        },
+        {
+          "text": "The microwave countdown",
+          "points": 14
+        },
+        {
+          "text": "A red light",
+          "points": 12
+        },
+        {
+          "text": "Plank at the gym",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name something you wouldn't want to step in",
+      "answers": [
+        {
+          "text": "Dog poop",
+          "points": 34
+        },
+        {
+          "text": "Gum",
+          "points": 22
+        },
+        {
+          "text": "A puddle (in socks)",
+          "points": 16
+        },
+        {
+          "text": "Mud",
+          "points": 12
+        },
+        {
+          "text": "Vomit",
+          "points": 9
+        },
+        {
+          "text": "An ant pile",
+          "points": 7
+        }
+      ]
+    },
+    {
+      "prompt": "Name an animal that would make a terrible pet",
+      "answers": [
+        {
+          "text": "Skunk",
+          "points": 24
+        },
+        {
+          "text": "Alligator",
+          "points": 21
+        },
+        {
+          "text": "Porcupine",
+          "points": 17
+        },
+        {
+          "text": "Shark",
+          "points": 14
+        },
+        {
+          "text": "Bear",
+          "points": 13
+        },
+        {
+          "text": "Mosquito",
+          "points": 11
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people do when they're bored at work",
+      "answers": [
+        {
+          "text": "Scroll their phone",
+          "points": 30
+        },
+        {
+          "text": "Snack",
+          "points": 20
+        },
+        {
+          "text": "Chat with coworkers",
+          "points": 17
+        },
+        {
+          "text": "Online shop",
+          "points": 13
+        },
+        {
+          "text": "Daydream",
+          "points": 11
+        },
+        {
+          "text": "Reorganize their desk",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name something you shouldn't do on a first date",
+      "answers": [
+        {
+          "text": "Talk about your ex",
+          "points": 29
+        },
+        {
+          "text": "Check your phone",
+          "points": 22
+        },
+        {
+          "text": "Order for them",
+          "points": 15
+        },
+        {
+          "text": "Show up late",
+          "points": 13
+        },
+        {
+          "text": "Talk only about yourself",
+          "points": 12
+        },
+        {
+          "text": "Bring your mom",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name a place that would be a terrible spot for a marriage proposal",
+      "answers": [
+        {
+          "text": "A funeral",
+          "points": 26
+        },
+        {
+          "text": "The DMV",
+          "points": 20
+        },
+        {
+          "text": "An ex's wedding",
+          "points": 17
+        },
+        {
+          "text": "A fast-food drive-thru",
+          "points": 15
+        },
+        {
+          "text": "The bathroom",
+          "points": 12
+        },
+        {
+          "text": "Jury duty",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people always say they'll start on Monday",
+      "answers": [
+        {
+          "text": "A diet",
+          "points": 36
+        },
+        {
+          "text": "Going to the gym",
+          "points": 25
+        },
+        {
+          "text": "Waking up early",
+          "points": 14
+        },
+        {
+          "text": "Quitting a bad habit",
+          "points": 11
+        },
+        {
+          "text": "A budget",
+          "points": 8
+        },
+        {
+          "text": "Job hunting",
+          "points": 6
+        }
+      ]
+    },
+    {
+      "prompt": "Name something in your fridge that's probably expired",
+      "answers": [
+        {
+          "text": "Condiments",
+          "points": 25
+        },
+        {
+          "text": "Salad dressing",
+          "points": 19
+        },
+        {
+          "text": "Milk",
+          "points": 17
+        },
+        {
+          "text": "Leftovers",
+          "points": 15
+        },
+        {
+          "text": "Yogurt",
+          "points": 13
+        },
+        {
+          "text": "That one jar of pickles",
+          "points": 11
+        }
+      ]
+    }
+  ],
+  "fastMoney": [
+    {
+      "prompt": "Name something people do to fall asleep",
+      "answers": [
+        {
+          "text": "Count sheep",
+          "points": 24
+        },
+        {
+          "text": "Read",
+          "points": 21
+        },
+        {
+          "text": "Watch TV",
+          "points": 18
+        },
+        {
+          "text": "White noise",
+          "points": 14
+        },
+        {
+          "text": "Warm milk",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name an occasion when people cry happy tears",
+      "answers": [
+        {
+          "text": "A wedding",
+          "points": 33
+        },
+        {
+          "text": "Birth of a baby",
+          "points": 26
+        },
+        {
+          "text": "Graduation",
+          "points": 15
+        },
+        {
+          "text": "A reunion",
+          "points": 12
+        },
+        {
+          "text": "A proposal",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name something you'd find under a couch cushion",
+      "answers": [
+        {
+          "text": "Coins",
+          "points": 30
+        },
+        {
+          "text": "The remote",
+          "points": 25
+        },
+        {
+          "text": "Crumbs",
+          "points": 18
+        },
+        {
+          "text": "A pen",
+          "points": 10
+        },
+        {
+          "text": "A toy",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name a reason people honk their horn",
+      "answers": [
+        {
+          "text": "Slow driver",
+          "points": 29
+        },
+        {
+          "text": "Getting cut off",
+          "points": 24
+        },
+        {
+          "text": "Light turned green",
+          "points": 19
+        },
+        {
+          "text": "Saying hi",
+          "points": 12
+        },
+        {
+          "text": "Road rage",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people blame when they trip in public",
+      "answers": [
+        {
+          "text": "The sidewalk",
+          "points": 28
+        },
+        {
+          "text": "Their shoes",
+          "points": 24
+        },
+        {
+          "text": "Being distracted",
+          "points": 17
+        },
+        {
+          "text": "The weather",
+          "points": 12
+        },
+        {
+          "text": "Nothing — they style it out",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "prompt": "Name something in a hospital waiting room",
+      "answers": [
+        {
+          "text": "Old magazines",
+          "points": 27
+        },
+        {
+          "text": "Uncomfortable chairs",
+          "points": 23
+        },
+        {
+          "text": "A TV",
+          "points": 18
+        },
+        {
+          "text": "A fish tank",
+          "points": 12
+        },
+        {
+          "text": "Anxious people",
+          "points": 11
+        }
+      ]
+    },
+    {
+      "prompt": "Name a word people say when they drop something",
+      "answers": [
+        {
+          "text": "Oops",
+          "points": 29
+        },
+        {
+          "text": "A curse word",
+          "points": 26
+        },
+        {
+          "text": "Darn",
+          "points": 17
+        },
+        {
+          "text": "No!",
+          "points": 13
+        },
+        {
+          "text": "Whoops",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people do while on hold",
+      "answers": [
+        {
+          "text": "Put it on speaker",
+          "points": 26
+        },
+        {
+          "text": "Scroll their phone",
+          "points": 22
+        },
+        {
+          "text": "Do chores",
+          "points": 18
+        },
+        {
+          "text": "Hum with the music",
+          "points": 13
+        },
+        {
+          "text": "Forget they called",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "prompt": "Name a gift nobody actually wants",
+      "answers": [
+        {
+          "text": "Socks",
+          "points": 26
+        },
+        {
+          "text": "Fruitcake",
+          "points": 23
+        },
+        {
+          "text": "A candle",
+          "points": 17
+        },
+        {
+          "text": "Gift cards to weird stores",
+          "points": 14
+        },
+        {
+          "text": "Soap",
+          "points": 9
+        }
+      ]
+    },
+    {
+      "prompt": "Name something that always disappears at a potluck first",
+      "answers": [
+        {
+          "text": "Desserts",
+          "points": 28
+        },
+        {
+          "text": "Fried chicken",
+          "points": 22
+        },
+        {
+          "text": "Deviled eggs",
+          "points": 19
+        },
+        {
+          "text": "Mac and cheese",
+          "points": 14
+        },
+        {
+          "text": "The good drinks",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people check before leaving the house",
+      "answers": [
+        {
+          "text": "Phone",
+          "points": 27
+        },
+        {
+          "text": "Keys",
+          "points": 23
+        },
+        {
+          "text": "Wallet",
+          "points": 19
+        },
+        {
+          "text": "The stove",
+          "points": 13
+        },
+        {
+          "text": "Their hair",
+          "points": 11
+        }
+      ]
+    },
+    {
+      "prompt": "Name an excuse for a messy house",
+      "answers": [
+        {
+          "text": "The kids",
+          "points": 29
+        },
+        {
+          "text": "Been busy",
+          "points": 23
+        },
+        {
+          "text": "The pets",
+          "points": 16
+        },
+        {
+          "text": "Just moved",
+          "points": 12
+        },
+        {
+          "text": "Company wasn't expected",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "prompt": "Name something people do at a red light",
+      "answers": [
+        {
+          "text": "Check their phone",
+          "points": 30
+        },
+        {
+          "text": "Sing",
+          "points": 20
+        },
+        {
+          "text": "Look at other drivers",
+          "points": 17
+        },
+        {
+          "text": "Fix their hair",
+          "points": 13
+        },
+        {
+          "text": "Daydream",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "prompt": "Name a place people fall asleep that isn't a bed",
+      "answers": [
+        {
+          "text": "The couch",
+          "points": 31
+        },
+        {
+          "text": "Church",
+          "points": 18
+        },
+        {
+          "text": "The movies",
+          "points": 17
+        },
+        {
+          "text": "A plane",
+          "points": 14
+        },
+        {
+          "text": "Their desk",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "prompt": "Name something grandparents always have in the house",
+      "answers": [
+        {
+          "text": "Hard candy",
+          "points": 27
+        },
+        {
+          "text": "Old photos",
+          "points": 21
+        },
+        {
+          "text": "Tissues everywhere",
+          "points": 17
+        },
+        {
+          "text": "A recliner",
+          "points": 14
+        },
+        {
+          "text": "Cash hidden somewhere",
+          "points": 11
+        }
+      ]
+    }
+  ],
+  "seeded": {
+    "rounds": [
+      {
+        "prompt": "Name something people lie about on dating profiles",
+        "answers": [
+          {
+            "text": "Their age",
+            "points": 28
+          },
+          {
+            "text": "Their height",
+            "points": 24
+          },
+          {
+            "text": "Their weight",
+            "points": 15
+          },
+          {
+            "text": "Their job",
+            "points": 12
+          },
+          {
+            "text": "Their photos",
+            "points": 11
+          },
+          {
+            "text": "Their income",
+            "points": 7
+          }
+        ],
+        "multiplier": 1
+      },
+      {
+        "prompt": "Name something people do in the car when they think no one's watching",
+        "answers": [
+          {
+            "text": "Sing loudly",
+            "points": 29
+          },
+          {
+            "text": "Pick their nose",
+            "points": 24
+          },
+          {
+            "text": "Dance",
+            "points": 16
+          },
+          {
+            "text": "Talk to themselves",
+            "points": 14
+          },
+          {
+            "text": "Fix their hair",
+            "points": 9
+          },
+          {
+            "text": "Eat messily",
+            "points": 6
+          }
+        ],
+        "multiplier": 1
+      },
+      {
+        "prompt": "Name something you'd hate to hear your pilot say",
+        "answers": [
+          {
+            "text": "Oops",
+            "points": 30
+          },
+          {
+            "text": "Anyone know how to fly?",
+            "points": 22
+          },
+          {
+            "text": "We're out of fuel",
+            "points": 18
+          },
+          {
+            "text": "Where are we?",
+            "points": 15
+          },
+          {
+            "text": "First day!",
+            "points": 9
+          }
+        ],
+        "multiplier": 2
+      },
+      {
+        "prompt": "Name something you wouldn't want to step on barefoot",
+        "answers": [
+          {
+            "text": "Dog poop",
+            "points": 38
+          },
+          {
+            "text": "Gum",
+            "points": 26
+          },
+          {
+            "text": "A wet spot in socks",
+            "points": 20
+          },
+          {
+            "text": "A Lego",
+            "points": 14
+          }
+        ],
+        "multiplier": 3
+      }
+    ],
+    "fastMoney": [
+      {
+        "prompt": "Name a gift nobody actually wants",
+        "answers": [
+          {
+            "text": "Socks",
+            "points": 26
+          },
+          {
+            "text": "Fruitcake",
+            "points": 23
+          },
+          {
+            "text": "A candle",
+            "points": 17
+          },
+          {
+            "text": "A gift card to a weird store",
+            "points": 14
+          },
+          {
+            "text": "Soap",
+            "points": 9
+          }
+        ]
+      },
+      {
+        "prompt": "Name a reason people honk their horn",
+        "answers": [
+          {
+            "text": "Slow driver",
+            "points": 29
+          },
+          {
+            "text": "Getting cut off",
+            "points": 24
+          },
+          {
+            "text": "Light turned green",
+            "points": 19
+          },
+          {
+            "text": "Saying hi",
+            "points": 12
+          },
+          {
+            "text": "Road rage",
+            "points": 10
+          }
+        ]
+      },
+      {
+        "prompt": "Name a word people say when they drop something",
+        "answers": [
+          {
+            "text": "Oops",
+            "points": 33
+          },
+          {
+            "text": "A curse word",
+            "points": 28
+          },
+          {
+            "text": "Darn",
+            "points": 21
+          },
+          {
+            "text": "No!",
+            "points": 13
+          }
+        ]
+      },
+      {
+        "prompt": "Name something that disappears first at a potluck",
+        "answers": [
+          {
+            "text": "Desserts",
+            "points": 28
+          },
+          {
+            "text": "Fried chicken",
+            "points": 22
+          },
+          {
+            "text": "Deviled eggs",
+            "points": 19
+          },
+          {
+            "text": "Mac and cheese",
+            "points": 14
+          },
+          {
+            "text": "The good drinks",
+            "points": 10
+          }
+        ]
+      },
+      {
+        "prompt": "Name something people always misplace",
+        "answers": [
+          {
+            "text": "Keys",
+            "points": 34
+          },
+          {
+            "text": "Phone",
+            "points": 26
+          },
+          {
+            "text": "The remote",
+            "points": 22
+          },
+          {
+            "text": "Glasses",
+            "points": 14
+          }
+        ]
+      }
+    ]
+  }
+}
