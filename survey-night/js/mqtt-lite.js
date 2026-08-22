@@ -167,6 +167,7 @@
       "sn-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
     let socket = null;
     let urlIndex = 0;
+    let connectedOnce = false;
     let packetId = 1;
     let pingTimer = null;
     let closed = false;
@@ -203,6 +204,7 @@
         if (msg.type === "connack") {
           connected = msg.returnCode === 0;
           if (connected) {
+            connectedOnce = true;
             pendingSubs.forEach(function (topic) {
               send(encodeSubscribe(nextPacketId(), topic));
             });
@@ -236,7 +238,8 @@
         emit("Error", new Error("No MQTT WebSocket available."));
         return;
       }
-      const url = urls[urlIndex % urls.length];
+      urlIndex = nextBrokerIndex(urlIndex, connectedOnce, urls.length);
+      const url = urls[urlIndex];
       try {
         socket = new WebSocketImpl(url, ["mqtt"]);
       } catch (err) {
@@ -268,7 +271,7 @@
           emit("Close");
           return;
         }
-        urlIndex += 1;
+        urlIndex = nextBrokerIndex(urlIndex, connectedOnce, urls.length);
         setTimeout(connect, 600);
         emit("Close");
       };
@@ -278,6 +281,9 @@
 
     return {
       clientId,
+      url() {
+        return urls.length ? urls[urlIndex % urls.length] : "";
+      },
       publish(topic, payload, retain) {
         return send(encodePublish(topic, payload, !!retain));
       },
@@ -300,6 +306,14 @@
     };
   }
 
+  function nextBrokerIndex(urlIndex, connectedOnce, urlCount) {
+    const count = urlCount || 0;
+    const current = urlIndex || 0;
+    if (count <= 0) return 0;
+    if (connectedOnce) return current % count;
+    return current % count;
+  }
+
   return {
     encodeRemainingLength,
     readRemainingLength,
@@ -309,5 +323,6 @@
     encodePingreq,
     decodePackets,
     createMqttClient,
+    nextBrokerIndex,
   };
 });

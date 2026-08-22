@@ -14,9 +14,14 @@
   let holdingHost = false;
   let claimReady = false;
   let seenClaim = null;
+  let seenGame = null;
   let myClaim = null;
+  let seats = Room.emptySeats();
   let tabId = null;
   let heartbeatTimer = null;
+  let waitTimer = null;
+  let receivedSnapshot = false;
+  let waitElapsed = false;
   let settings = SurveyNightSettings.defaults();
   let settingsOpen = false;
   let awaitingResetConfirm = false;
@@ -85,10 +90,14 @@
 
   function publish(opts) {
     if (!holdingHost || !net) return;
-    net.publishState(game.getState(), {
+    const outgoing = game.getState();
+    if (!Room.shouldRetainPublish(outgoing, seenGame)) return;
+    net.publishState(outgoing, {
       settings: settings,
       hostClaim: currentClaim(),
+      seats: seats,
     });
+    seenGame = outgoing;
     if (!opts || opts.render !== false) render();
   }
 
@@ -103,8 +112,16 @@
       pendingRemote.push(envelope);
       return;
     }
-    const allowed = Room.authorizeAction(envelope.role, envelope.action);
+    const allowed = Room.authorizeEnvelope(
+      envelope,
+      { host: myClaim || seenClaim, left: seats.left, right: seats.right },
+      Date.now(),
+      Room.HOST_TTL_MS
+    );
     if (!allowed.ok) return;
+    if (envelope.role === "left" || envelope.role === "right") {
+      seats = Room.bindSeat(seats, envelope.role, envelope.clientId, Date.now(), Room.HOST_TTL_MS);
+    }
     game.dispatch(envelope.action);
     publish();
   }
@@ -558,43 +575,84 @@
     }
   });
 
+  function yieldHost() {
+    holdingHost = false;
+    claimReady = true;
+    renderBlocked();
+  }
+
+  function adoptSeenGame() {
+    if (Room.isLiveGame(seenGame)) {
+      game = SurveyNight.createGame(seenGame);
+    }
+  }
+
   function takeHost(optionalState) {
     if (!localClaimOk()) {
-      holdingHost = false;
-      claimReady = true;
-      renderBlocked();
+      yieldHost();
       return;
     }
     const roomClaim = Room.tryClaimHost(seenClaim, net.clientId, Date.now(), Room.HOST_TTL_MS);
     if (!roomClaim.claimed) {
-      holdingHost = false;
-      claimReady = true;
-      renderBlocked();
+      yieldHost();
       return;
+    }
+    if (Room.isLiveGame(seenGame) && !Room.isLiveGame(optionalState)) {
+      optionalState = seenGame;
     }
     holdingHost = true;
     claimReady = true;
     myClaim = roomClaim.claim;
-    if (optionalState && optionalState.phase && optionalState.phase !== "idle") {
+    seenClaim = myClaim;
+    if (optionalState && Room.isLiveGame(optionalState)) {
       game = SurveyNight.createGame(optionalState);
     }
     pendingRemote.splice(0).forEach(applyRemoteAction);
-    heartbeatTimer = setInterval(function () {
-      if (!holdingHost) return;
-      if (!localClaimOk()) {
-        holdingHost = false;
-        renderBlocked();
-        return;
-      }
-      const again = Room.tryClaimHost(seenClaim, net.clientId, Date.now(), Room.HOST_TTL_MS);
-      if (!again.claimed) {
-        holdingHost = false;
-        renderBlocked();
-        return;
-      }
-      publish({ render: false });
-    }, 2000);
+    startWatchdog();
     publish();
+  }
+
+  function considerClaim() {
+    if (!bank || !net) return;
+    const decision = Room.decideHostClaim({
+      receivedSnapshot: receivedSnapshot,
+      waitElapsed: waitElapsed,
+      seenClaim: seenClaim,
+      seenGame: seenGame,
+      clientId: net.clientId,
+      now: Date.now(),
+      ttl: Room.HOST_TTL_MS,
+    });
+    if (decision.action === "wait") return;
+    if (decision.action === "yield") {
+      if (holdingHost) adoptSeenGame();
+      yieldHost();
+      return;
+    }
+    if (holdingHost) return;
+    takeHost(decision.adoptGame ? seenGame : game.getState());
+  }
+
+  function startWatchdog() {
+    if (heartbeatTimer) return;
+    heartbeatTimer = setInterval(function () {
+      if (holdingHost) {
+        if (!localClaimOk()) {
+          yieldHost();
+          return;
+        }
+        const again = Room.tryClaimHost(seenClaim, net.clientId, Date.now(), Room.HOST_TTL_MS);
+        if (!again.claimed) {
+          yieldHost();
+          return;
+        }
+        myClaim = again.claim;
+        seenClaim = myClaim;
+        publish({ render: false });
+        return;
+      }
+      considerClaim();
+    }, 2000);
   }
 
   tabId = getTabId();
@@ -612,21 +670,32 @@
     clientId: tabId,
     onStatus: function (status) {
       liveStatus = status;
-      if (holdingHost) render();
+      if (status === "live" && !waitTimer) {
+        waitTimer = setTimeout(function () {
+          waitElapsed = true;
+          considerClaim();
+        }, Room.HOST_CLAIM_WAIT_MS);
+      }
+      if (holdingHost || !claimReady) render();
     },
     onState: function (envelope) {
       if (envelope.clientId === tabId) return;
+      receivedSnapshot = true;
       seenClaim = envelope.hostClaim || seenClaim;
+      if (envelope.game) seenGame = envelope.game;
+      if (envelope.seats) seats = Room.normalizeSeats(envelope.seats);
       if (envelope.settings) settings = SurveyNightSettings.normalize(envelope.settings);
-      if (!holdingHost && envelope.game && !claimReady) {
+      if (!holdingHost && Room.isLiveGame(envelope.game)) {
         game = SurveyNight.createGame(envelope.game);
       }
       if (holdingHost && envelope.hostClaim && envelope.hostClaim.id !== tabId) {
         if (!Room.winsHostClaim(currentClaim(), envelope.hostClaim, Date.now(), Room.HOST_TTL_MS)) {
-          holdingHost = false;
-          renderBlocked();
+          adoptSeenGame();
+          yieldHost();
+          return;
         }
       }
+      considerClaim();
     },
     onAction: function (envelope) {
       applyRemoteAction(envelope);
@@ -646,9 +715,8 @@
     .then(function (data) {
       bank = data;
       render();
-      setTimeout(function () {
-        takeHost(game.getState());
-      }, 450);
+      startWatchdog();
+      considerClaim();
     })
     .catch(function (err) {
       app.innerHTML = '<p class="error">' + esc(err.message) + "</p>";

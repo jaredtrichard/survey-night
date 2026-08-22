@@ -35,3 +35,13 @@ test("sync envelopes keep family-name actions on the sending side", () => {
   assert.equal(left.ok, true);
   assert.equal(crossed.ok, false);
 });
+
+test("a public action cannot spoof the host seat", () => {
+  const denied = Room.authorizeEnvelope(
+    { role: "host", clientId: "random-phone", action: { type: "RESET" } },
+    { host: { id: "host-1", at: 10, since: 10 } },
+    20,
+    Room.HOST_TTL_MS
+  );
+  assert.equal(denied.ok, false);
+});

@@ -15,6 +15,7 @@
   const ROLES = ["host", "tv", "left", "right"];
   const TOPIC_ROOT = "survey-night/jaredtrichard/v1";
   const HOST_TTL_MS = 8000;
+  const HOST_CLAIM_WAIT_MS = 2000;
   const ENVELOPE_VERSION = 1;
 
   function normalizeRoomCode(raw) {
@@ -126,6 +127,94 @@
     return { ok: false, reason: "Only the host can do that." };
   }
 
+  function emptySeats() {
+    return { left: null, right: null };
+  }
+
+  function normalizeSeats(raw) {
+    const seats = emptySeats();
+    if (!raw || typeof raw !== "object") return seats;
+    if (raw.left && raw.left.id) seats.left = raw.left;
+    if (raw.right && raw.right.id) seats.right = raw.right;
+    return seats;
+  }
+
+  function bindSeat(seats, role, clientId, now, ttl) {
+    const next = normalizeSeats(seats);
+    if ((role !== "left" && role !== "right") || !clientId) return next;
+    const current = next[role];
+    if (current && !isExpiredClaim(current, now, ttl) && current.id !== clientId) {
+      return next;
+    }
+    next[role] = {
+      id: clientId,
+      at: now,
+      since: current && current.id === clientId ? current.since || current.at || now : now,
+    };
+    return next;
+  }
+
+  function authorizeEnvelope(envelope, seats, now, ttl) {
+    if (!envelope || !envelope.action) return { ok: false, reason: "Missing action." };
+    const role = envelope.role;
+    const clientId = envelope.clientId;
+    if (!clientId) return { ok: false, reason: "Missing client." };
+
+    const roomSeats = seats || {};
+    const hostClaim = roomSeats.host || roomSeats.hostClaim || null;
+
+    if (role === "host") {
+      if (!hostClaim || hostClaim.id !== clientId) {
+        return { ok: false, reason: "Spoofed host role." };
+      }
+      if (isExpiredClaim(hostClaim, now, ttl)) {
+        return { ok: false, reason: "Host claim expired." };
+      }
+      return authorizeAction("host", envelope.action);
+    }
+
+    if (role === "left" || role === "right") {
+      const seat = normalizeSeats(roomSeats)[role];
+      if (seat && !isExpiredClaim(seat, now, ttl) && seat.id !== clientId) {
+        return { ok: false, reason: "That family phone is already claimed." };
+      }
+      return authorizeAction(role, envelope.action);
+    }
+
+    if (role === "tv") return authorizeAction("tv", envelope.action);
+    return { ok: false, reason: "Unknown role." };
+  }
+
+  function isLiveGame(game) {
+    return !!(game && game.phase && game.phase !== "idle");
+  }
+
+  function shouldRetainPublish(outgoingGame, seenGame) {
+    if (!outgoingGame) return false;
+    if (!isLiveGame(seenGame)) return true;
+    if (isLiveGame(outgoingGame)) return true;
+    return (outgoingGame.version || 0) > (seenGame.version || 0);
+  }
+
+  function decideHostClaim(input) {
+    const opts = input || {};
+    const now = typeof opts.now === "number" ? opts.now : 0;
+    const ttl = opts.ttl == null ? HOST_TTL_MS : opts.ttl;
+    const clientId = opts.clientId || "";
+    const seenClaim = opts.seenClaim || null;
+    const seenGame = opts.seenGame || null;
+    const receivedSnapshot = !!opts.receivedSnapshot;
+    const waitElapsed = !!opts.waitElapsed;
+    const otherLive =
+      !!(seenClaim && seenClaim.id && seenClaim.id !== clientId && !isExpiredClaim(seenClaim, now, ttl));
+
+    if (otherLive) return { action: "yield" };
+    if (!receivedSnapshot && !waitElapsed) return { action: "wait" };
+    if (isLiveGame(seenGame)) return { action: "claim", adoptGame: true };
+    if (receivedSnapshot || waitElapsed) return { action: "claim", adoptGame: false };
+    return { action: "wait" };
+  }
+
   function isExpiredClaim(claim, now, ttl) {
     if (!claim || !claim.id || typeof claim.at !== "number") return true;
     return now - claim.at > (ttl == null ? HOST_TTL_MS : ttl);
@@ -169,6 +258,7 @@
       game: src.game || null,
       settings: src.settings || null,
       hostClaim: src.hostClaim || null,
+      seats: src.seats ? normalizeSeats(src.seats) : null,
     };
   }
 
@@ -196,6 +286,7 @@
     ROLES,
     TOPIC_ROOT,
     HOST_TTL_MS,
+    HOST_CLAIM_WAIT_MS,
     ENVELOPE_VERSION,
     normalizeRoomCode,
     isValidRoomCode,
@@ -205,6 +296,13 @@
     joinPath,
     topics,
     authorizeAction,
+    authorizeEnvelope,
+    emptySeats,
+    normalizeSeats,
+    bindSeat,
+    isLiveGame,
+    shouldRetainPublish,
+    decideHostClaim,
     isExpiredClaim,
     tryClaimHost,
     winsHostClaim,

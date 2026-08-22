@@ -137,6 +137,7 @@
           game,
           settings: extra.settings || null,
           hostClaim: extra.hostClaim || null,
+          seats: extra.seats || null,
         });
       },
       publishAction(action) {

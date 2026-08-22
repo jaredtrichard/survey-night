@@ -52,6 +52,137 @@ test("room roles: only the matching family phone can buzz or name that side", ()
   assert.equal(hostReveal.ok, true);
 });
 
+test("spoofed host role is rejected unless the clientId holds the host claim", () => {
+  const seats = {
+    host: { id: "host-real", at: 1000, since: 1000 },
+    left: { id: "left-1", at: 1000, since: 1000 },
+    right: null,
+  };
+  const spoof = Room.authorizeEnvelope(
+    {
+      role: "host",
+      clientId: "intruder",
+      action: { type: "RESET" },
+    },
+    seats,
+    1200,
+    Room.HOST_TTL_MS
+  );
+  const real = Room.authorizeEnvelope(
+    {
+      role: "host",
+      clientId: "host-real",
+      action: { type: "REVEAL", payload: { index: 0 } },
+    },
+    seats,
+    1200,
+    Room.HOST_TTL_MS
+  );
+  const stolenLeft = Room.authorizeEnvelope(
+    {
+      role: "left",
+      clientId: "left-2",
+      action: { type: "BUZZ", payload: { team: "left" } },
+    },
+    seats,
+    1200,
+    Room.HOST_TTL_MS
+  );
+  const realLeft = Room.authorizeEnvelope(
+    {
+      role: "left",
+      clientId: "left-1",
+      action: { type: "RENAME", payload: { leftName: "Pines" } },
+    },
+    seats,
+    1200,
+    Room.HOST_TTL_MS
+  );
+  const firstRight = Room.authorizeEnvelope(
+    {
+      role: "right",
+      clientId: "right-1",
+      action: { type: "RENAME", payload: { rightName: "Oaks" } },
+    },
+    seats,
+    1200,
+    Room.HOST_TTL_MS
+  );
+  assert.equal(spoof.ok, false);
+  assert.match(spoof.reason, /spoofed host/i);
+  assert.equal(real.ok, true);
+  assert.equal(stolenLeft.ok, false);
+  assert.equal(realLeft.ok, true);
+  assert.equal(firstRight.ok, true);
+});
+
+test("an expired family seat can be claimed by a later phone", () => {
+  const stale = {
+    host: { id: "host-real", at: 1000, since: 1000 },
+    left: { id: "left-old", at: 1000, since: 1000 },
+    right: null,
+  };
+  const later = Room.authorizeEnvelope(
+    {
+      role: "left",
+      clientId: "left-new",
+      action: { type: "BUZZ", payload: { team: "left" } },
+    },
+    stale,
+    1000 + Room.HOST_TTL_MS + 1,
+    Room.HOST_TTL_MS
+  );
+  assert.equal(later.ok, true);
+  const bound = Room.bindSeat(stale, "left", "left-new", 1000 + Room.HOST_TTL_MS + 1, Room.HOST_TTL_MS);
+  assert.equal(bound.left.id, "left-new");
+});
+
+test("host claim waits for a snapshot and never retain-publishes idle over a live board", () => {
+  const live = { phase: "playing", version: 12 };
+  assert.equal(Room.isLiveGame(live), true);
+  assert.equal(Room.isLiveGame({ phase: "idle", version: 0 }), false);
+  assert.equal(Room.shouldRetainPublish({ phase: "idle", version: 0 }, live), false);
+  assert.equal(Room.shouldRetainPublish({ phase: "idle", version: 13 }, live), true);
+  assert.equal(Room.shouldRetainPublish(live, live), true);
+
+  assert.equal(
+    Room.decideHostClaim({
+      receivedSnapshot: false,
+      waitElapsed: false,
+      clientId: "host-b",
+      now: 2000,
+    }).action,
+    "wait"
+  );
+  assert.equal(
+    Room.decideHostClaim({
+      receivedSnapshot: true,
+      seenClaim: { id: "host-a", at: 1800, since: 1000 },
+      seenGame: live,
+      clientId: "host-b",
+      now: 2000,
+    }).action,
+    "yield"
+  );
+  const reclaim = Room.decideHostClaim({
+    receivedSnapshot: true,
+    seenClaim: { id: "host-a", at: 1000, since: 1000 },
+    seenGame: live,
+    clientId: "host-b",
+    now: 1000 + Room.HOST_TTL_MS + 1,
+  });
+  assert.equal(reclaim.action, "claim");
+  assert.equal(reclaim.adoptGame, true);
+  const emptyRoom = Room.decideHostClaim({
+    receivedSnapshot: false,
+    waitElapsed: true,
+    clientId: "host-b",
+    now: 4000,
+  });
+  assert.equal(emptyRoom.action, "claim");
+  assert.equal(emptyRoom.adoptGame, false);
+});
+
 test("first live host claim wins the room", () => {
   const first = Room.tryClaimHost(null, "host-a", 1000, Room.HOST_TTL_MS);
   const second = Room.tryClaimHost(first.claim, "host-b", 1200, Room.HOST_TTL_MS);
@@ -110,6 +241,12 @@ test("left Control/Shift buzz left; right Control/Shift buzz right", () => {
   assert.equal(Keys.teamForKeyEvent({ key: "Shift", location: 2 }), "right");
   assert.equal(Keys.teamForKeyEvent({ code: "ControlLeft", repeat: true }), null);
   assert.equal(Keys.teamForKeyEvent({ key: "a" }), null);
+});
+
+test("MQTT reconnect stays on the broker the room already used", () => {
+  assert.equal(Mqtt.nextBrokerIndex(0, true, 2), 0);
+  assert.equal(Mqtt.nextBrokerIndex(0, false, 2), 0);
+  assert.equal(Mqtt.nextBrokerIndex(1, true, 2), 1);
 });
 
 test("MQTT packets encode remaining length and round-trip a publish", () => {
