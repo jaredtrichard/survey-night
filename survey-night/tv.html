@@ -10,21 +10,35 @@
   <div class="tv" id="app">
     <div class="tv-top">
       <div class="team left" id="teamLeft">
-        <div class="name" id="leftName">Team A</div>
+        <div class="name" id="leftName">Team 1</div>
         <div class="score" id="leftScore">0</div>
       </div>
       <div class="brand-block">
         <h1 class="wordmark">SURVEY NIGHT</h1>
         <div class="round-pill" id="roundPill">Waiting for host</div>
-        <div class="live-line" id="liveLine">Room —</div>
+        <div class="live-line" id="liveLine">Connecting</div>
       </div>
       <div class="team right" id="teamRight">
-        <div class="name" id="rightName">Team B</div>
+        <div class="name" id="rightName">Team 2</div>
         <div class="score" id="rightScore">0</div>
       </div>
     </div>
-    <div class="question" id="question">Open the host phone view to start a game.</div>
+    <div class="question" id="question">Send the host and team-login links from this TV to the phones.</div>
     <div id="stage"></div>
+    <div class="tv-share" id="tvShare">
+      <p class="tv-share-lead">Send these to the phones. Same house — no code to type.</p>
+      <div class="tv-share-grid">
+        <div class="tv-share-card">
+          <div class="tv-share-label">Host phone</div>
+          <button type="button" class="tv-share-url" id="shareHost"></button>
+        </div>
+        <div class="tv-share-card">
+          <div class="tv-share-label">Team login</div>
+          <button type="button" class="tv-share-url" id="shareTeam"></button>
+          <p class="tv-share-note">One link. First phone is team 1, second is team 2. Type your name on that phone.</p>
+        </div>
+      </div>
+    </div>
     <div>
       <div class="strikes" id="strikes"></div>
       <div class="status" id="status"></div>
@@ -37,15 +51,9 @@
           <label for="soundOn">TV sound</label>
           <input id="soundOn" type="checkbox" checked>
         </div>
-        <p class="keys">This TV is the room speaker. Host and buzzers stay silent. Tap the board once if a browser blocked sound.</p>
+        <p class="keys">This TV is the room speaker. Sound is on by default. Host and team phones stay silent.</p>
       </div>
     </div>
-  </div>
-  <div class="sound-gate" id="soundGate">
-    <button type="button" id="soundGateBtn">
-      Tap to enable TV sound
-      <span>This tap unlocks the room speaker. Reveals ding and strikes buzz from here.</span>
-    </button>
   </div>
   <script src="js/game.js"></script>
   <script src="js/room.js"></script>

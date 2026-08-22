@@ -6,8 +6,6 @@
   const app = document.getElementById("app");
   app.innerHTML = '<p class="tag">Loading the question bank…</p>';
 
-  const join = Room.parseJoin(window.location.search);
-  let room = join.room;
   let bank = null;
   let game = SurveyNight.createGame();
   let net = null;
@@ -119,8 +117,28 @@
       Room.HOST_TTL_MS
     );
     if (!allowed.ok) return;
-    if (envelope.role === "left" || envelope.role === "right") {
-      seats = Room.bindSeat(seats, envelope.role, envelope.clientId, Date.now(), Room.HOST_TTL_MS);
+    if (envelope.action && envelope.action.type === "CLAIM_SEAT") {
+      const prefer = envelope.action.payload && envelope.action.payload.prefer;
+      const assigned = Room.assignSeat(
+        seats,
+        envelope.clientId,
+        Date.now(),
+        Room.HOST_TTL_MS,
+        prefer
+      );
+      seats = assigned.seats;
+      publish();
+      return;
+    }
+    const seated = Room.seatForClient(seats, envelope.clientId, Date.now(), Room.HOST_TTL_MS);
+    if (envelope.role === "left" || envelope.role === "right" || seated) {
+      seats = Room.bindSeat(
+        seats,
+        seated || envelope.role,
+        envelope.clientId,
+        Date.now(),
+        Room.HOST_TTL_MS
+      );
     }
     game.dispatch(envelope.action);
     publish();
@@ -133,37 +151,24 @@
       esc(Lock.BLOCKED_MESSAGE) +
       "</p>" +
       '<p class="keys">This phone stays out. Use the first host to control the game. The TV board still follows that host.</p>' +
-      roomFooter();
+      houseFooter();
   }
 
-  function roomFooter() {
-    if (!Room.isValidRoomCode(room)) {
-      return (
-        '<form class="setup" id="roomJoin">' +
-        '<input name="room" maxlength="6" placeholder="Room code" aria-label="Room code">' +
-        '<button class="primary" type="submit">Join room</button></form>'
-      );
-    }
+  function houseFooter() {
+    const left = seats.left ? game.getState().teams.left.name : "waiting";
+    const right = seats.right ? game.getState().teams.right.name : "waiting";
     return (
       '<div class="room-card">' +
-      '<div class="live-line">Room ' +
-      esc(room) +
-      " · " +
+      '<div class="live-line">' +
       esc(liveStatus) +
       "</div>" +
-      "<p>TV <code>" +
-      esc(Room.joinPath("tv.html", room, { role: "tv" })) +
-      "</code></p>" +
-      "<p>Host <code>" +
-      esc(Room.joinPath("host.html", room, { role: "host" })) +
-      "</code></p>" +
-      "<p>Left family <code>" +
-      esc(Room.joinPath("buzzer.html", room, { role: "left", team: "left" })) +
-      "</code></p>" +
-      "<p>Right family <code>" +
-      esc(Room.joinPath("buzzer.html", room, { role: "right", team: "right" })) +
-      "</code></p>" +
-      '<p class="keys">Open those on four devices. Family phones set the team names.</p>' +
+      "<p>Team 1 · " +
+      esc(left) +
+      "</p>" +
+      "<p>Team 2 · " +
+      esc(right) +
+      "</p>" +
+      '<p class="keys">TV, this host, and team login all join this house. Team phones set their own names.</p>' +
       "</div>"
     );
   }
@@ -192,7 +197,7 @@
       '<button class="ghost" type="button" data-act="TOGGLE_CONFIRM_RESET">' +
       (settings.confirmReset ? "On" : "Off") +
       "</button></div>" +
-      '<p class="keys">TV sound is the room speaker. Tap the TV board once so it can play. This host stays silent. Confirm reset is on by default.</p>' +
+      '<p class="keys">TV sound is the room speaker and is on by default. This host stays silent. Confirm reset is on by default.</p>' +
       "</div>"
     );
   }
@@ -254,8 +259,8 @@
   function controlButtons(state) {
     const bits = [];
     if (state.phase === "faceoff" && !state.faceOff.awaitingPlayPass) {
-      bits.push('<button class="ghost" data-act="BUZZ_LEFT">Buzz left</button>');
-      bits.push('<button class="ghost" data-act="BUZZ_RIGHT">Buzz right</button>');
+      bits.push('<button class="ghost" data-act="BUZZ_LEFT">Buzz team 1</button>');
+      bits.push('<button class="ghost" data-act="BUZZ_RIGHT">Buzz team 2</button>');
       bits.push('<button class="danger wide" data-act="MISS">Not on the board (0)</button>');
     }
     if (state.phase === "faceoff" && state.faceOff.awaitingPlayPass) {
@@ -312,23 +317,16 @@
   }
 
   function renderSetup() {
-    const state = game.getState();
     return (
       '<header><h1 class="wordmark">SURVEY NIGHT</h1><div class="phase">Host</div></header>' +
-      '<p class="host-q">Start a live game after the TV and family phones have joined this room.</p>' +
+      '<p class="host-q">Start a live game after the TV and team phones have joined.</p>' +
       '<form class="setup" id="startForm">' +
-      '<input name="leftName" value="' +
-      esc(state.teams.left.name) +
-      '" maxlength="24" aria-label="Left team name">' +
-      '<input name="rightName" value="' +
-      esc(state.teams.right.name) +
-      '" maxlength="24" aria-label="Right team name">' +
       '<button class="primary" type="submit">Play seeded game</button>' +
       '<button class="ghost" name="random" type="submit">Draw from the full bank</button>' +
       "</form>" +
-      '<p class="keys">Family phones can edit those names. Seeded game uses the existing four rounds and five fast-money questions, in order.</p>' +
+      '<p class="keys">Team phones type their own names. Seeded game uses the existing four rounds and five fast-money questions, in order.</p>' +
       settingsPanelHtml() +
-      roomFooter()
+      houseFooter()
     );
   }
 
@@ -385,21 +383,19 @@
       "</div>" +
       answerButtons(state) +
       controlButtons(state) +
-      '<p class="keys">One guess per turn. Next guess after a hit. 1–8 reveal · 0 miss · X strike · left/right Control or Shift buzz · P play · O pass · U undo · N next · F fast money</p>' +
+      '<p class="keys">One guess per turn. Next guess after a hit. 1–8 reveal · 0 miss · X strike · left/right Control or Shift buzz team 1 / team 2 · P play · O pass · U undo · N next · F fast money</p>' +
       settingsPanelHtml() +
-      roomFooter()
+      houseFooter()
     );
   }
 
   function render() {
     if (!holdingHost) {
-      if (Room.isValidRoomCode(room) && !claimReady) {
+      if (!claimReady) {
         app.innerHTML =
           '<header><h1 class="wordmark">SURVEY NIGHT</h1><div class="phase">Host</div></header>' +
-          '<p class="host-q">Joining room ' +
-          esc(room) +
-          "…</p>" +
-          roomFooter();
+          '<p class="host-q">Joining this house…</p>' +
+          houseFooter();
         return;
       }
       renderBlocked();
@@ -477,24 +473,17 @@
   app.addEventListener("submit", function (event) {
     event.preventDefault();
     const form = event.target;
-    if (form.id === "roomJoin") {
-      const next = Room.normalizeRoomCode(new FormData(form).get("room"));
-      if (Room.isValidRoomCode(next)) {
-        window.location.search = Room.joinSearch(next, { role: "host" });
-      }
-      return;
-    }
     if (!holdingHost) return;
     if (form.id !== "startForm") return;
-    const data = new FormData(form);
     const seeded = event.submitter && event.submitter.name !== "random";
+    const current = game.getState();
     dispatch({
       type: "START_GAME",
       payload: {
         bank,
         seeded,
-        leftName: String(data.get("leftName") || game.getState().teams.left.name || "Team A"),
-        rightName: String(data.get("rightName") || game.getState().teams.right.name || "Team B"),
+        leftName: current.teams.left.name || "Team 1",
+        rightName: current.teams.right.name || "Team 2",
       },
     });
   });
@@ -671,15 +660,7 @@
 
   tabId = getTabId();
 
-  if (!Room.isValidRoomCode(room)) {
-    claimReady = true;
-    holdingHost = false;
-    render();
-    return;
-  }
-
   net = SurveyNightSync.createRoomSync({
-    room: room,
     role: "host",
     clientId: tabId,
     onStatus: function (status) {

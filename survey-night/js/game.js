@@ -134,8 +134,8 @@
       product: "Survey Night",
       phase: "idle",
       teams: {
-        left: { name: "Team A", score: 0 },
-        right: { name: "Team B", score: 0 },
+        left: { name: "Team 1", score: 0 },
+        right: { name: "Team 2", score: 0 },
       },
       rounds: [],
       fastMoneyQuestions: [],
@@ -579,8 +579,8 @@
         });
         const fresh = createInitialState();
         fresh.version = next.version;
-        fresh.teams.left.name = payload.leftName || "Team A";
-        fresh.teams.right.name = payload.rightName || "Team B";
+        fresh.teams.left.name = payload.leftName || "Team 1";
+        fresh.teams.right.name = payload.rightName || "Team 2";
         fresh.rounds = picked.rounds;
         fresh.fastMoneyQuestions = picked.fastMoney;
         fresh.roundIndex = 0;

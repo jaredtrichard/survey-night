@@ -6,33 +6,70 @@ const Room = require("../survey-night/js/room.js");
 const Keys = require("../survey-night/js/keys.js");
 const Mqtt = require("../survey-night/js/mqtt-lite.js");
 
-test("room codes normalize and reject junk", () => {
-  assert.equal(Room.normalizeRoomCode(" ab-cd "), "ABCD");
-  assert.equal(Room.isValidRoomCode("ABCD"), true);
-  assert.equal(Room.isValidRoomCode("ab"), false);
-  assert.equal(Room.isValidRoomCode("FAMILY"), false);
-  const seeded = Room.randomRoomCode(() => 0);
-  assert.equal(seeded.length, 4);
-  assert.equal(Room.isValidRoomCode(seeded), true);
-});
-
-test("join URLs encode TV / host / left / right", () => {
+test("everyone joins the same house with no room code", () => {
+  assert.equal(Room.HOUSE, "house");
+  assert.equal(Room.isHouse("house"), true);
+  assert.equal(Room.isHouse("HOUSE"), true);
+  assert.equal(Room.isHouse("K7MQ"), false);
   assert.deepEqual(Room.parseJoin("?room=k7mq&team=left"), {
-    room: "K7MQ",
-    role: "left",
-    team: "left",
+    room: "house",
+    role: "",
+    team: null,
   });
-  assert.equal(Room.joinPath("tv.html", "K7MQ", { role: "tv" }), "tv.html?room=K7MQ&role=tv");
-  assert.equal(
-    Room.joinPath("buzzer.html", "K7MQ", { role: "right", team: "right" }),
-    "buzzer.html?room=K7MQ&role=right&team=right"
-  );
-  const topics = Room.topics("K7MQ");
-  assert.match(topics.state, /K7MQ\/state$/);
-  assert.match(topics.action, /K7MQ\/action$/);
+  assert.deepEqual(Room.parseJoin(""), { room: "house", role: "", team: null });
+  assert.equal(Room.joinPath("tv.html"), "tv.html");
+  assert.equal(Room.joinPath("host.html"), "host.html");
+  assert.equal(Room.joinPath("buzzer.html"), "buzzer.html");
+  const topics = Room.topics();
+  assert.match(topics.state, /\/house\/state$/);
+  assert.match(topics.action, /\/house\/action$/);
+  assert.equal(topics.state.includes("K7MQ"), false);
 });
 
-test("room roles: only the matching family phone can buzz or name that side", () => {
+test("TV share links are one host URL and one team-login URL", () => {
+  assert.deepEqual(Room.sharePages(), { host: "host.html", team: "buzzer.html" });
+  assert.equal(Object.keys(Room.sharePages()).length, 2);
+  const urls = Room.absoluteShareUrls(
+    "https://jaredtrichard.github.io/survey-night/survey-night/tv.html"
+  );
+  assert.equal(
+    urls.host,
+    "https://jaredtrichard.github.io/survey-night/survey-night/host.html"
+  );
+  assert.equal(
+    urls.team,
+    "https://jaredtrichard.github.io/survey-night/survey-night/buzzer.html"
+  );
+  assert.equal(/team=left|team=right|\?room=/i.test(urls.host + urls.team), false);
+});
+
+test("first team phone sits as team 1, second as team 2", () => {
+  const empty = Room.emptySeats();
+  const first = Room.assignSeat(empty, "phone-a", 1000, Room.HOST_TTL_MS);
+  assert.equal(first.team, "left");
+  assert.equal(first.seats.left.id, "phone-a");
+  const second = Room.assignSeat(first.seats, "phone-b", 1100, Room.HOST_TTL_MS);
+  assert.equal(second.team, "right");
+  assert.equal(second.seats.right.id, "phone-b");
+  const third = Room.assignSeat(second.seats, "phone-c", 1200, Room.HOST_TTL_MS);
+  assert.equal(third.team, null);
+  assert.match(third.reason, /already seated/i);
+  assert.equal(Room.seatForClient(second.seats, "phone-a", 1200, Room.HOST_TTL_MS), "left");
+  assert.equal(Room.teamLabel("left"), "Team 1");
+  assert.equal(Room.teamLabel("right"), "Team 2");
+});
+
+test("the same team phone keeps its seat after a refresh", () => {
+  const first = Room.assignSeat(Room.emptySeats(), "phone-a", 1000, Room.HOST_TTL_MS);
+  const second = Room.assignSeat(first.seats, "phone-b", 1100, Room.HOST_TTL_MS);
+  const again = Room.assignSeat(second.seats, "phone-a", 2000, Room.HOST_TTL_MS, "left");
+  assert.equal(again.team, "left");
+  assert.equal(again.seats.left.id, "phone-a");
+  assert.equal(again.seats.left.at, 2000);
+  assert.equal(again.seats.right.id, "phone-b");
+});
+
+test("room roles: only the matching team phone can buzz or name that side", () => {
   const leftBuzz = Room.authorizeAction("left", { type: "BUZZ", payload: { team: "left" } });
   const leftWrong = Room.authorizeAction("left", { type: "BUZZ", payload: { team: "right" } });
   const rightName = Room.authorizeAction("right", { type: "RENAME", payload: { rightName: "Oaks" } });
@@ -43,6 +80,7 @@ test("room roles: only the matching family phone can buzz or name that side", ()
   const tvBuzz = Room.authorizeAction("tv", { type: "BUZZ", payload: { team: "left" } });
   const tvReveal = Room.authorizeAction("tv", { type: "REVEAL", payload: { index: 0 } });
   const hostReveal = Room.authorizeAction("host", { type: "REVEAL", payload: { index: 1 } });
+  const teamClaim = Room.authorizeAction("team", { type: "CLAIM_SEAT" });
   assert.equal(leftBuzz.ok, true);
   assert.equal(leftWrong.ok, false);
   assert.equal(rightName.ok, true);
@@ -50,6 +88,7 @@ test("room roles: only the matching family phone can buzz or name that side", ()
   assert.equal(tvBuzz.ok, true);
   assert.equal(tvReveal.ok, false);
   assert.equal(hostReveal.ok, true);
+  assert.equal(teamClaim.ok, true);
 });
 
 test("spoofed host role is rejected unless the clientId holds the host claim", () => {
@@ -98,6 +137,26 @@ test("spoofed host role is rejected unless the clientId holds the host claim", (
     1200,
     Room.HOST_TTL_MS
   );
+  const seatedTeam = Room.authorizeEnvelope(
+    {
+      role: "team",
+      clientId: "left-1",
+      action: { type: "RENAME", payload: { leftName: "Pines" } },
+    },
+    seats,
+    1200,
+    Room.HOST_TTL_MS
+  );
+  const unseatedTeam = Room.authorizeEnvelope(
+    {
+      role: "team",
+      clientId: "walk-in",
+      action: { type: "BUZZ", payload: { team: "left" } },
+    },
+    seats,
+    1200,
+    Room.HOST_TTL_MS
+  );
   const firstRight = Room.authorizeEnvelope(
     {
       role: "right",
@@ -113,6 +172,8 @@ test("spoofed host role is rejected unless the clientId holds the host claim", (
   assert.equal(real.ok, true);
   assert.equal(stolenLeft.ok, false);
   assert.equal(realLeft.ok, true);
+  assert.equal(seatedTeam.ok, true);
+  assert.equal(unseatedTeam.ok, false);
   assert.equal(firstRight.ok, true);
 });
 
@@ -135,6 +196,9 @@ test("an expired family seat can be claimed by a later phone", () => {
   assert.equal(later.ok, true);
   const bound = Room.bindSeat(stale, "left", "left-new", 1000 + Room.HOST_TTL_MS + 1, Room.HOST_TTL_MS);
   assert.equal(bound.left.id, "left-new");
+  const reused = Room.assignSeat(stale, "left-new", 1000 + Room.HOST_TTL_MS + 1, Room.HOST_TTL_MS);
+  assert.equal(reused.team, "left");
+  assert.equal(reused.seats.left.id, "left-new");
 });
 
 test("host claim waits for a snapshot and never retain-publishes idle over a live board", () => {
@@ -251,23 +315,23 @@ test("first live host claim wins the room", () => {
   );
 });
 
-test("envelopes require a room and a known kind", () => {
+test("envelopes require the house and a known kind", () => {
   const good = Room.parseEnvelope(
     Room.makeEnvelope({
       kind: "action",
-      room: "K7MQ",
-      role: "left",
-      clientId: "left-1",
-      action: { type: "BUZZ", payload: { team: "left" } },
+      role: "team",
+      clientId: "team-1",
+      action: { type: "CLAIM_SEAT" },
     })
   );
   assert.equal(good.kind, "action");
-  assert.equal(good.room, "K7MQ");
-  assert.equal(Room.parseEnvelope({ v: 1, kind: "nope", room: "K7MQ" }), null);
-  assert.equal(Room.parseEnvelope('{"v":1,"kind":"state","room":"??"}'), null);
+  assert.equal(good.room, "house");
+  assert.equal(Room.parseEnvelope({ v: 1, kind: "nope", room: "house" }), null);
+  assert.equal(Room.parseEnvelope('{"v":1,"kind":"state","room":"K7MQ"}'), null);
+  assert.equal(Room.sameRoom(good), true);
 });
 
-test("left Control/Shift buzz left; right Control/Shift buzz right", () => {
+test("left Control/Shift buzz team 1; right Control/Shift buzz team 2", () => {
   assert.equal(Keys.teamForKeyEvent({ code: "ControlLeft" }), "left");
   assert.equal(Keys.teamForKeyEvent({ code: "ShiftLeft" }), "left");
   assert.equal(Keys.teamForKeyEvent({ code: "ControlRight" }), "right");
@@ -288,11 +352,11 @@ test("MQTT packets encode remaining length and round-trip a publish", () => {
   assert.deepEqual(Mqtt.encodeRemainingLength(0), [0]);
   assert.deepEqual(Mqtt.encodeRemainingLength(127), [127]);
   assert.deepEqual(Mqtt.encodeRemainingLength(128), [128, 1]);
-  const bytes = Mqtt.encodePublish("survey/room/state", '{"ok":true}', true);
+  const bytes = Mqtt.encodePublish("survey/house/state", '{"ok":true}', true);
   const decoded = Mqtt.decodePackets(bytes);
   assert.equal(decoded.messages.length, 1);
   assert.equal(decoded.messages[0].type, "publish");
-  assert.equal(decoded.messages[0].topic, "survey/room/state");
+  assert.equal(decoded.messages[0].topic, "survey/house/state");
   assert.equal(decoded.messages[0].payload, '{"ok":true}');
   assert.equal(decoded.messages[0].retain, true);
 });
