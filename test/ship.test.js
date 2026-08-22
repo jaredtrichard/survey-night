@@ -78,22 +78,14 @@ test("live play is the HDMI computer, not github.io MQTT", () => {
   assert.match(pkg, /"start": "node scripts\/house-server\.js"/);
   assert.match(pkg, /node22-macos-arm64/);
   assert.match(pkg, /node22-win-x64/);
-  assert.match(readme, /npm start/);
-  assert.match(readme, /Play night \(Mac HDMI computer\)/);
+  assert.match(readme, /Survey Night/);
   assert.match(readme, /SurveyNight\.app\.zip/);
-  assert.match(readme, /right-click/);
-  assert.match(readme, /SurveyNight\.exe/);
-  assert.match(readme, /No npm required/);
-  assert.match(readme, /192\.168/);
   assert.match(readme, /HDMI/);
-  const playNight = readme.split("## Developer start")[0];
-  assert.match(playNight, /SurveyNight\.app\.zip/);
-  assert.match(playNight, /Double-click \*\*Survey Night\*\*/);
-  assert.ok(
-    playNight.indexOf("SurveyNight.app.zip") < playNight.indexOf("SurveyNight.exe"),
-    "Mac host must be the documented play path, ahead of the Windows exe"
-  );
-  assert.match(playNight, /Optional extras/);
+  assert.match(readme, /Double-click \*\*Survey Night\*\*/);
+  assert.match(readme, /phone links/);
+  assert.equal(/npm start/i.test(readme), false);
+  assert.equal(/SurveyNight\.exe/.test(readme), false);
+  assert.equal(/github\.io|MQTT|Family Feud|developer start|Windows/i.test(readme), false);
   const zipPath = path.join(__dirname, "..", "dist", "SurveyNight.app.zip");
   assert.equal(fs.existsSync(zipPath), true, "dist/SurveyNight.app.zip must be shipped");
   const zipStat = fs.statSync(zipPath);
