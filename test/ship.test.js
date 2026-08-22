@@ -126,6 +126,7 @@ test("live play is the HDMI computer, not github.io MQTT", () => {
   assert.equal(inspect.status, 0, inspect.stderr || "zip inspect failed");
   assert.match(inspect.stdout, /HAS_APP 1/);
   assert.match(inspect.stdout, /CFBundleExecutable/);
+  assert.match(inspect.stdout, /NSAppSleepDisabled/);
   assert.match(inspect.stdout, /Survey Night/);
   assert.match(inspect.stdout, /MAGIC cffaedfe|MAGIC feedfacf|MAGIC cafebabe/);
   assert.match(inspect.stdout, /MODE 0o755/);

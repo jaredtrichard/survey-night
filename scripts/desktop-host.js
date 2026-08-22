@@ -50,7 +50,14 @@ function openUrl(url, platform, spawnFn) {
   }
 }
 
-function printBanner(lan) {
+function keepRunningMessage(platform) {
+  if ((platform || process.platform) === "darwin") {
+    return "Leave Survey Night in the Dock until the night is over. Quitting it stops the house.";
+  }
+  return "Leave this window open. Closing it stops the house.";
+}
+
+function printBanner(lan, platform) {
   const lines = [
     "",
     "Survey Night is running on this HDMI computer.",
@@ -60,7 +67,7 @@ function printBanner(lan) {
     "  Team login:               " + lan.team,
     "",
     "Send the two phone links from the TV screen. Phones stay on this Wi-Fi.",
-    "Leave this window open. Closing it stops the house.",
+    keepRunningMessage(platform),
     "",
   ];
   process.stdout.write(lines.join("\n"));
@@ -88,7 +95,7 @@ function startDesktopHost(options) {
   server.listen(port, "0.0.0.0", function () {
     const addr = server.address();
     const lan = advertisedLan(addr.port, opts.nics);
-    printBanner(lan);
+    printBanner(lan, platform);
     openTv();
     if (opts.onListen) opts.onListen(lan);
   });
@@ -119,4 +126,5 @@ module.exports = {
   openBrowserCommand,
   openUrl,
   startDesktopHost,
+  keepRunningMessage,
 };

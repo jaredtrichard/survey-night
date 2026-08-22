@@ -9,6 +9,7 @@ const {
   gameRoot,
   tvBoardUrl,
   openBrowserCommand,
+  keepRunningMessage,
 } = require("../scripts/desktop-host.js");
 const {
   pack,
@@ -32,6 +33,8 @@ test("desktop host opens the local TV board on Mac and Windows", () => {
   const mac = openBrowserCommand("darwin", "http://127.0.0.1:8787/tv.html");
   assert.equal(mac.command, "open");
   assert.deepEqual(mac.args, ["http://127.0.0.1:8787/tv.html"]);
+  assert.match(keepRunningMessage("darwin"), /Dock/);
+  assert.match(keepRunningMessage("win32"), /window open/);
 });
 
 test("packaged and source hosts both serve the survey-night game root", () => {
@@ -99,6 +102,7 @@ test("wrapMacApp writes a double-clickable bundle around a Mach-O host", () => {
   assert.match(plist, /<string>Survey Night<\/string>/);
   assert.match(plist, /<string>night\.survey\.host<\/string>/);
   assert.match(plist, new RegExp("<string>" + EXECUTABLE_NAME + "</string>"));
+  assert.match(plist, /NSAppSleepDisabled/);
   const zipPath = path.join(tmp, "SurveyNight.app.zip");
   const zipped = zipAppBundle(paths.appDir, zipPath);
   assert.equal(zipped.status, 0);
