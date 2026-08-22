@@ -22,6 +22,7 @@ test("shipped Survey Night UI has no Family Feud branding or mp3 references", ()
   const files = walk(ROOT);
   assert.ok(files.some((f) => f.endsWith("tv.html")));
   assert.ok(files.some((f) => f.endsWith("host.html")));
+  assert.ok(files.some((f) => f.endsWith("buzzer.html")));
   for (const file of files) {
     const text = fs.readFileSync(file, "utf8");
     const match = text.match(FORBIDDEN);

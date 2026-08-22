@@ -9,23 +9,44 @@
 <body>
   <main class="hub">
     <h1 class="wordmark">SURVEY NIGHT</h1>
-    <p class="tag">A live play-at-home survey game.</p>
-    <div class="cards">
-      <a class="card" href="tv.html">
-        <h2>TV board</h2>
-        <p>Put this on the room screen. Answers stay hidden until the host reveals them. Scores and strikes update live.</p>
-      </a>
-      <a class="card" href="host.html">
-        <h2>Host phone</h2>
-        <p>Full answers and controls: reveal, strike, steal, next round, fast money. Keyboard and tap both work.</p>
-      </a>
+    <p class="tag">A live play-at-home survey game. Same Wi-Fi, four devices.</p>
+    <form class="room-form" id="roomForm">
+      <label for="roomCode">Room code</label>
+      <div class="room-row">
+        <input id="roomCode" name="room" maxlength="6" autocomplete="off" spellcheck="false" aria-label="Room code">
+        <button class="primary" type="submit">Use this room</button>
+        <button class="ghost" type="button" id="newRoom">New room</button>
+      </div>
+    </form>
+    <div id="joinLinks">
+      <p class="tag">Room <strong id="liveCode"></strong> — open each link on its own device.</p>
+      <div class="cards cards-4">
+        <a class="card" id="linkTv" href="tv.html">
+          <h2>TV board</h2>
+          <p>Computer or HDMI on the room screen. Tap once so the TV speaker can ding and buzz. Host stays silent.</p>
+        </a>
+        <a class="card" id="linkHost" href="host.html">
+          <h2>Host phone</h2>
+          <p>One host only. Reveals, strikes, steal, next guess, undo, fast money.</p>
+        </a>
+        <a class="card" id="linkLeft" href="buzzer.html">
+          <h2>Left family</h2>
+          <p>That family’s phone: type your team name, then buzz for the face-off.</p>
+        </a>
+        <a class="card" id="linkRight" href="buzzer.html">
+          <h2>Right family</h2>
+          <p>The other family’s phone: name + buzzer for their side.</p>
+        </a>
+      </div>
     </div>
     <p class="how">
-      Open the TV board on the television (or a laptop on HDMI). Open the host phone view on your phone.
-      Keep both on the same origin — two tabs in one browser is enough. The host is the live control;
-      the board follows. Play a face-off, three strikes then a steal, four scoring rounds, then fast money.
-      Tones are generated in the browser. This game does not play show theme songs or sampled buzzers.
+      Put the TV board on the television computer, the host on one phone, and Left / Right on two other phones.
+      All four stay on the same Wi-Fi and the same room code. Two tabs on one laptop are not the living-room setup.
+      Face-off: left Control or left Shift buzzes Left; right Control or right Shift buzzes Right — or use the family phones.
+      One reveal attempt per turn. Tones are generated in the browser. This game does not play show theme songs or sampled buzzers.
     </p>
   </main>
+  <script src="js/room.js"></script>
+  <script src="js/hub.js"></script>
 </body>
 </html>

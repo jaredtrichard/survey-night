@@ -118,6 +118,7 @@
     state.strikes = 0;
     state.control = null;
     state.awarded = false;
+    state.guessReady = false;
     state.faceOff = {
       firstTeam: null,
       turnTeam: null,
@@ -150,6 +151,7 @@
         winner: null,
         awaitingPlayPass: false,
       },
+      guessReady: false,
       lastEvent: { type: "IDLE", detail: null },
       fastMoney: null,
       winner: null,
@@ -270,6 +272,7 @@
     if (state.faceOff.guesses[team]) return fail(state, "That team already answered.");
     if (!state.faceOff.firstTeam) state.faceOff.firstTeam = team;
     state.faceOff.turnTeam = team;
+    state.guessReady = true;
     state.error = null;
     setEvent(state, "BUZZ", { team });
     return state;
@@ -279,11 +282,16 @@
     if (state.phase !== "faceoff") return fail(state, "Face-off is not active.");
     const team = state.faceOff.turnTeam;
     if (!team) return fail(state, "Buzz a team first.");
+    if (!state.guessReady) return fail(state, "That team already used its guess.");
     if (state.faceOff.guesses[team]) return fail(state, "That team already guessed.");
 
     if (indexOrNull == null) {
       state.faceOff.guesses[team] = { index: null, points: 0 };
+      state.guessReady = false;
       resolveFaceOff(state);
+      if (state.phase === "faceoff" && state.faceOff.turnTeam && !state.faceOff.awaitingPlayPass) {
+        state.guessReady = true;
+      }
       return state;
     }
 
@@ -291,7 +299,11 @@
     if (state.error && !state.revealed[indexOrNull]) return state;
     if (!answer) return state;
     state.faceOff.guesses[team] = { index: indexOrNull, points: answer.points };
+    state.guessReady = false;
     resolveFaceOff(state);
+    if (state.phase === "faceoff" && state.faceOff.turnTeam && !state.faceOff.awaitingPlayPass) {
+      state.guessReady = true;
+    }
     return state;
   }
 
@@ -303,6 +315,7 @@
     state.control = play ? winner : opposite(winner);
     state.phase = "playing";
     state.faceOff.awaitingPlayPass = false;
+    state.guessReady = true;
     state.error = null;
     setEvent(state, play ? "PLAY" : "PASS", { control: state.control, winner });
     if (allRevealed(state)) awardIfNeeded(state, state.control);
@@ -311,8 +324,10 @@
 
   function applyPlayingReveal(state, index) {
     if (state.phase !== "playing") return fail(state, "A team is not playing the board.");
+    if (!state.guessReady) return fail(state, "Wait for the next guess.");
     const answer = revealAnswer(state, index);
     if (!answer) return state;
+    state.guessReady = false;
     setEvent(state, "REVEAL", { index, points: answer.points, text: answer.text });
     if (allRevealed(state)) awardIfNeeded(state, state.control);
     return state;
@@ -320,12 +335,15 @@
 
   function applyStrike(state) {
     if (state.phase !== "playing") return fail(state, "Strikes only count while a team is playing.");
+    if (!state.guessReady) return fail(state, "Wait for the next guess.");
     state.strikes += 1;
     state.error = null;
     if (state.strikes >= MAX_STRIKES) {
       state.phase = "steal";
+      state.guessReady = true;
       setEvent(state, "STEAL_OPEN", { strikes: state.strikes, defending: state.control });
     } else {
+      state.guessReady = true;
       setEvent(state, "STRIKE", { strikes: state.strikes });
     }
     return state;
@@ -333,8 +351,10 @@
 
   function applySteal(state, indexOrNull) {
     if (state.phase !== "steal") return fail(state, "Steal is not open.");
+    if (!state.guessReady) return fail(state, "Steal already used its guess.");
     const stealing = opposite(state.control);
     if (indexOrNull == null) {
+      state.guessReady = false;
       awardIfNeeded(state, state.control);
       setEvent(state, "STEAL_FAIL", { team: stealing, points: roundValue(state) });
       return state;
@@ -343,6 +363,7 @@
     if (!answer) {
       return state;
     }
+    state.guessReady = false;
     awardIfNeeded(state, stealing);
     setEvent(state, "STEAL_SUCCESS", {
       team: stealing,
@@ -350,6 +371,35 @@
       points: roundValue(state),
     });
     return state;
+  }
+
+  function applyNextGuess(state) {
+    if (state.phase !== "playing") return fail(state, "Next guess is only while a team is playing.");
+    if (state.awarded) return fail(state, "This round is already scored.");
+    if (state.guessReady) return fail(state, "A guess is already open.");
+    state.guessReady = true;
+    state.error = null;
+    setEvent(state, "NEXT_GUESS", { control: state.control });
+    return state;
+  }
+
+  function canAcceptGuess(state) {
+    if (!state) return false;
+    if (state.phase === "faceoff") {
+      return !!(
+        state.guessReady &&
+        state.faceOff &&
+        state.faceOff.turnTeam &&
+        !state.faceOff.awaitingPlayPass
+      );
+    }
+    if (state.phase === "playing" || state.phase === "steal") {
+      return !!state.guessReady;
+    }
+    if (state.phase === "fast_money" && state.fastMoney && state.fastMoney.stage === "answer") {
+      return true;
+    }
+    return false;
   }
 
   function applyNextRound(state) {
@@ -572,6 +622,8 @@
         return done(applyPlayOrPass(next, true));
       case "PASS":
         return done(applyPlayOrPass(next, false));
+      case "NEXT_GUESS":
+        return done(applyNextGuess(next));
       case "NEXT_ROUND":
         return done(applyNextRound(next));
       case "START_FAST_MONEY":
@@ -654,5 +706,6 @@
     publicView,
     revealedPoints,
     roundValue,
+    canAcceptGuess,
   };
 });

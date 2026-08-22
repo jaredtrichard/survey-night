@@ -1,6 +1,7 @@
 (function () {
   "use strict";
 
+  const Room = globalThis.SurveyNightRoom;
   const leftName = document.getElementById("leftName");
   const rightName = document.getElementById("rightName");
   const leftScore = document.getElementById("leftScore");
@@ -12,15 +13,48 @@
   const stage = document.getElementById("stage");
   const strikesEl = document.getElementById("strikes");
   const statusEl = document.getElementById("status");
+  const liveLine = document.getElementById("liveLine");
   const settingsToggle = document.getElementById("settingsToggle");
   const settingsPanel = document.getElementById("settingsPanel");
   const soundOnEl = document.getElementById("soundOn");
-  const armSound = document.getElementById("armSound");
+  const soundGate = document.getElementById("soundGate");
+  const soundGateBtn = document.getElementById("soundGateBtn");
 
+  const join = Room.parseJoin(window.location.search);
+  let room = join.room;
+  let net = null;
   let lastVersion = -1;
   let settings = SurveyNightSettings.defaults();
   let settingsOpen = false;
-  let soundArmed = false;
+  let liveStatus = "connecting";
+
+  function needRoom() {
+    if (Room.isValidRoomCode(room)) return false;
+    question.textContent = "This TV needs a room code from the hub.";
+    statusEl.textContent = "Open the Survey Night hub, then use the TV board link.";
+    liveLine.textContent = "No room";
+    hideSoundGate();
+    return true;
+  }
+
+  function hideSoundGate() {
+    if (soundGate) soundGate.classList.add("hidden");
+  }
+
+  function showSoundGate() {
+    if (soundGate && settings.soundOn && !SurveyNightSfx.isUnlocked()) {
+      soundGate.classList.remove("hidden");
+    } else {
+      hideSoundGate();
+    }
+  }
+
+  function enableTvSound() {
+    SurveyNightSfx.unlock().then(function () {
+      if (SurveyNightSfx.isUnlocked()) hideSoundGate();
+      else showSoundGate();
+    });
+  }
 
   function phaseLabel(state) {
     const round = state.rounds[state.roundIndex];
@@ -56,9 +90,10 @@
     if (state.phase === "faceoff" && fo.turnTeam) {
       return state.teams[fo.turnTeam].name + " is answering.";
     }
-    if (state.phase === "faceoff") return "Face-off. First answer on the board can take control.";
+    if (state.phase === "faceoff") return "Face-off. First buzz can take the guess.";
     if (state.phase === "playing") {
-      return state.teams[state.control].name + " has the board.";
+      const turn = state.guessReady ? " has the board." : " — next guess when the host continues.";
+      return state.teams[state.control].name + turn;
     }
     if (state.phase === "steal") {
       const stealing = SurveyNight.opposite(state.control);
@@ -161,14 +196,20 @@
     );
   }
 
+  function renderLive() {
+    const sound = SurveyNightSfx.isUnlocked() ? "sound on" : "tap for sound";
+    liveLine.textContent =
+      "Room " + (room || "—") + " · " + liveStatus + (settings.soundOn ? " · " + sound : " · muted");
+  }
+
   function render(state) {
     if (!state) return;
     leftName.textContent = state.teams.left.name;
     rightName.textContent = state.teams.right.name;
     leftScore.textContent = String(state.teams.left.score);
     rightScore.textContent = String(state.teams.right.score);
-    teamLeft.classList.toggle("control", state.control === "left");
-    teamRight.classList.toggle("control", state.control === "right");
+    teamLeft.classList.toggle("control", state.control === "left" || (state.faceOff && state.faceOff.turnTeam === "left"));
+    teamRight.classList.toggle("control", state.control === "right" || (state.faceOff && state.faceOff.turnTeam === "right"));
     roundPill.textContent = phaseLabel(state);
 
     const round = state.rounds[state.roundIndex];
@@ -177,7 +218,7 @@
       const q = state.fastMoneyQuestions[fm ? fm.qIndex : 0];
       question.textContent = q ? q.prompt : "Fast money";
     } else {
-      question.textContent = round ? round.prompt : "Open the host phone view to start a game.";
+      question.textContent = round ? round.prompt : "Open the host phone to start. Family phones set the names.";
     }
 
     if (state.phase === "fast_money" || state.phase === "game_over") {
@@ -195,11 +236,13 @@
           .join("")
       : "";
     statusEl.textContent = statusText(state);
+    renderLive();
 
     if (state.version !== lastVersion) {
       const type = state.lastEvent && state.lastEvent.type;
-      if (type && settings.soundOn && soundArmed) {
-        SurveyNightSfx.playForEvent(type);
+      if (type && settings.soundOn) {
+        const heard = SurveyNightSfx.playForEvent(type);
+        if (!heard && SurveyNightSfx.toneForEvent(type)) showSoundGate();
       }
       lastVersion = state.version;
     }
@@ -208,36 +251,65 @@
   function renderSettings() {
     settingsPanel.classList.toggle("hidden", !settingsOpen);
     soundOnEl.checked = !!settings.soundOn;
-    armSound.textContent = soundArmed ? "TV sound armed" : "Arm TV sound";
+    if (!settings.soundOn) hideSoundGate();
+    else showSoundGate();
+    renderLive();
+  }
+
+  function buzzTeam(team) {
+    if (!net) return;
+    net.publishAction({ type: "BUZZ", payload: { team: team } });
   }
 
   settingsToggle.addEventListener("click", function () {
     settingsOpen = !settingsOpen;
+    enableTvSound();
     renderSettings();
   });
 
   soundOnEl.addEventListener("change", function () {
-    settings = settingsSync.set(SurveyNightSettings.setSoundOn(settings, soundOnEl.checked));
+    settings = SurveyNightSettings.setSoundOn(settings, soundOnEl.checked);
+    enableTvSound();
     renderSettings();
   });
 
-  armSound.addEventListener("click", function () {
-    SurveyNightSfx.unlock();
-    soundArmed = true;
-    renderSettings();
+  if (soundGateBtn) {
+    soundGateBtn.addEventListener("click", function () {
+      enableTvSound();
+    });
+  }
+
+  SurveyNightSfx.attachGestureUnlock(document);
+  document.addEventListener("pointerdown", enableTvSound, true);
+
+  window.addEventListener("keydown", function (event) {
+    enableTvSound();
+    const team = SurveyNightKeys.teamForKeyEvent(event);
+    if (!team) return;
+    event.preventDefault();
+    buzzTeam(team);
   });
 
-  const settingsSync = SurveyNightSettings.createSettingsSync(function (next) {
-    settings = next;
-    renderSettings();
-  });
-  settings = settingsSync.get();
-  renderSettings();
+  if (needRoom()) return;
 
-  SurveyNightSync.createSync(function (state, source) {
-    if (source === "restore") {
-      lastVersion = state.version || 0;
-    }
-    render(state);
+  liveLine.textContent = "Room " + room + " · connecting";
+
+  net = SurveyNightSync.createRoomSync({
+    room: room,
+    role: "tv",
+    onStatus: function (status) {
+      liveStatus = status;
+      renderLive();
+    },
+    onState: function (envelope, source) {
+      if (envelope.settings) settings = SurveyNightSettings.normalize(envelope.settings);
+      renderSettings();
+      if (source === "mqtt" || source === "restore") {
+        if (envelope.game && typeof envelope.game.version === "number") {
+          if (lastVersion < 0) lastVersion = envelope.game.version;
+        }
+      }
+      render(envelope.game);
+    },
   });
 })();

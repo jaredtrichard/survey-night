@@ -1,19 +1,35 @@
 (function () {
   "use strict";
 
+  const Room = globalThis.SurveyNightRoom;
   const Lock = globalThis.SurveyNightHostLock;
   const app = document.getElementById("app");
   app.innerHTML = '<p class="tag">Loading the question bank…</p>';
+
+  const join = Room.parseJoin(window.location.search);
+  let room = join.room;
   let bank = null;
   let game = SurveyNight.createGame();
-  let sync;
+  let net = null;
   let holdingHost = false;
+  let claimReady = false;
+  let seenClaim = null;
+  let myClaim = null;
   let tabId = null;
   let heartbeatTimer = null;
   let settings = SurveyNightSettings.defaults();
-  let settingsSync = null;
   let settingsOpen = false;
   let awaitingResetConfirm = false;
+  let liveStatus = "connecting";
+  let pendingRemote = [];
+
+  function esc(text) {
+    return String(text == null ? "" : text)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
 
   function readLock() {
     try {
@@ -46,58 +62,34 @@
     }
   }
 
-  function claimHost() {
-    const now = Date.now();
-    const result = Lock.tryClaim(readLock(), tabId, now, Lock.TTL_MS);
+  function localClaimOk() {
+    const result = Lock.tryClaim(readLock(), tabId, Date.now(), Lock.TTL_MS);
     if (result.claimed) {
       writeLock(result.lock);
       const confirmed = readLock();
-      if (!confirmed || confirmed.id !== tabId) return false;
-      return true;
+      return !!(confirmed && confirmed.id === tabId);
     }
     return false;
   }
 
-  function beatHostLock() {
-    if (!holdingHost) return;
-    const result = Lock.tryClaim(readLock(), tabId, Date.now(), Lock.TTL_MS);
-    if (result.claimed) writeLock(result.lock);
-    else {
-      holdingHost = false;
-      stopHost();
-      renderBlocked();
+  function currentClaim() {
+    const now = Date.now();
+    const id = net ? net.clientId : tabId;
+    if (myClaim && myClaim.id === id) {
+      myClaim = { id: id, at: now, since: myClaim.since || myClaim.at || now };
+    } else {
+      myClaim = { id: id, at: now, since: now };
     }
+    return myClaim;
   }
 
-  function releaseHost() {
-    writeLock(Lock.release(readLock(), tabId, Date.now(), Lock.TTL_MS));
-  }
-
-  function stopHost() {
-    if (heartbeatTimer) {
-      clearInterval(heartbeatTimer);
-      heartbeatTimer = null;
-    }
-    if (sync && sync.close) {
-      sync.close();
-      sync = null;
-    }
-  }
-
-  function renderBlocked() {
-    app.innerHTML =
-      '<header><h1 class="wordmark">SURVEY NIGHT</h1><div class="phase">Host</div></header>' +
-      '<p class="host-q">' +
-      esc(Lock.BLOCKED_MESSAGE) +
-      "</p>" +
-      '<p class="keys">This phone stays out. Use the first host tab to control the game. The TV board still follows that host.</p>';
-  }
-
-  function publish() {
-    if (!holdingHost || !sync) return;
-    const state = game.getState();
-    sync.publish(state);
-    render();
+  function publish(opts) {
+    if (!holdingHost || !net) return;
+    net.publishState(game.getState(), {
+      settings: settings,
+      hostClaim: currentClaim(),
+    });
+    if (!opts || opts.render !== false) render();
   }
 
   function dispatch(action) {
@@ -106,12 +98,57 @@
     publish();
   }
 
-  function esc(text) {
-    return String(text == null ? "" : text)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  function applyRemoteAction(envelope) {
+    if (!holdingHost) {
+      pendingRemote.push(envelope);
+      return;
+    }
+    const allowed = Room.authorizeAction(envelope.role, envelope.action);
+    if (!allowed.ok) return;
+    game.dispatch(envelope.action);
+    publish();
+  }
+
+  function renderBlocked() {
+    app.innerHTML =
+      '<header><h1 class="wordmark">SURVEY NIGHT</h1><div class="phase">Host</div></header>' +
+      '<p class="host-q">' +
+      esc(Lock.BLOCKED_MESSAGE) +
+      "</p>" +
+      '<p class="keys">This phone stays out. Use the first host to control the game. The TV board still follows that host.</p>' +
+      roomFooter();
+  }
+
+  function roomFooter() {
+    if (!Room.isValidRoomCode(room)) {
+      return (
+        '<form class="setup" id="roomJoin">' +
+        '<input name="room" maxlength="6" placeholder="Room code" aria-label="Room code">' +
+        '<button class="primary" type="submit">Join room</button></form>'
+      );
+    }
+    return (
+      '<div class="room-card">' +
+      '<div class="live-line">Room ' +
+      esc(room) +
+      " · " +
+      esc(liveStatus) +
+      "</div>" +
+      "<p>TV <code>" +
+      esc(Room.joinPath("tv.html", room, { role: "tv" })) +
+      "</code></p>" +
+      "<p>Host <code>" +
+      esc(Room.joinPath("host.html", room, { role: "host" })) +
+      "</code></p>" +
+      "<p>Left family <code>" +
+      esc(Room.joinPath("buzzer.html", room, { role: "left", team: "left" })) +
+      "</code></p>" +
+      "<p>Right family <code>" +
+      esc(Room.joinPath("buzzer.html", room, { role: "right", team: "right" })) +
+      "</code></p>" +
+      '<p class="keys">Open those on four devices. Family phones set the team names.</p>' +
+      "</div>"
+    );
   }
 
   function currentQuestion(state) {
@@ -120,21 +157,6 @@
       return state.fastMoneyQuestions[fm ? fm.qIndex : 0];
     }
     return state.rounds[state.roundIndex] || null;
-  }
-
-  function renderSetup() {
-    return (
-      '<header><h1 class="wordmark">SURVEY NIGHT</h1><div class="phase">Host</div></header>' +
-      '<p class="host-q">Start a live game. Open the TV board on the room screen first.</p>' +
-      '<form class="setup" id="startForm">' +
-      '<input name="leftName" value="Team A" maxlength="24" aria-label="Left team name">' +
-      '<input name="rightName" value="Team B" maxlength="24" aria-label="Right team name">' +
-      '<button class="primary" type="submit">Play seeded game</button>' +
-      '<button class="ghost" name="random" type="submit">Draw from the full bank</button>' +
-      "</form>" +
-      '<p class="keys">Seeded game uses the existing four rounds and five fast-money questions, in order. The bank is the larger host-key set.</p>' +
-      settingsPanelHtml()
-    );
   }
 
   function settingsPanelHtml() {
@@ -153,7 +175,7 @@
       '<button class="ghost" type="button" data-act="TOGGLE_CONFIRM_RESET">' +
       (settings.confirmReset ? "On" : "Off") +
       "</button></div>" +
-      '<p class="keys">TV sound controls the room speaker. Arm it from Settings on the TV board. Confirm reset is on by default.</p>' +
+      '<p class="keys">TV sound is the room speaker. Tap the TV board once so it can play. This host stays silent. Confirm reset is on by default.</p>' +
       "</div>"
     );
   }
@@ -167,11 +189,7 @@
       fm && fm.player === 2 && fm.stage === "answer"
         ? fm.p1[fm.qIndex].answerIndex
         : null;
-    const canReveal =
-      (state.phase === "faceoff" && state.faceOff.turnTeam && !state.faceOff.awaitingPlayPass) ||
-      state.phase === "playing" ||
-      state.phase === "steal" ||
-      (state.phase === "fast_money" && state.fastMoney.stage === "answer");
+    const canReveal = SurveyNight.canAcceptGuess(state);
     return (
       '<div class="answers">' +
       q.answers
@@ -219,15 +237,18 @@
   function controlButtons(state) {
     const bits = [];
     if (state.phase === "faceoff" && !state.faceOff.awaitingPlayPass) {
-      bits.push('<button class="ghost" data-act="BUZZ_LEFT">Buzz left (A)</button>');
-      bits.push('<button class="ghost" data-act="BUZZ_RIGHT">Buzz right (D)</button>');
+      bits.push('<button class="ghost" data-act="BUZZ_LEFT">Buzz left</button>');
+      bits.push('<button class="ghost" data-act="BUZZ_RIGHT">Buzz right</button>');
       bits.push('<button class="danger wide" data-act="MISS">Not on the board (0)</button>');
     }
     if (state.phase === "faceoff" && state.faceOff.awaitingPlayPass) {
       bits.push('<button class="primary" data-act="PLAY">Play (P)</button>');
       bits.push('<button class="ghost" data-act="PASS">Pass (O)</button>');
     }
-    if (state.phase === "playing") {
+    if (state.phase === "playing" && !state.guessReady) {
+      bits.push('<button class="primary wide" data-act="NEXT_GUESS">Next guess</button>');
+    }
+    if (state.phase === "playing" && state.guessReady) {
       bits.push('<button class="danger wide" data-act="STRIKE">Strike (X)</button>');
     }
     if (state.phase === "steal") {
@@ -237,9 +258,7 @@
       bits.push('<button class="primary wide" data-act="NEXT_ROUND">Next round (N)</button>');
     }
     if (needsFastMoneyPick(state)) {
-      bits.push(
-        '<p class="host-q wide">Tie game. Choose who plays fast money.</p>'
-      );
+      bits.push('<p class="host-q wide">Tie game. Choose who plays fast money.</p>');
       bits.push(
         '<button class="primary" data-act="START_FAST_MONEY_LEFT">' +
           esc(state.teams.left.name) +
@@ -273,6 +292,27 @@
       bits.push('<button class="ghost" data-act="RESET">New game</button>');
     }
     return '<div class="controls">' + bits.join("") + "</div>";
+  }
+
+  function renderSetup() {
+    const state = game.getState();
+    return (
+      '<header><h1 class="wordmark">SURVEY NIGHT</h1><div class="phase">Host</div></header>' +
+      '<p class="host-q">Start a live game after the TV and family phones have joined this room.</p>' +
+      '<form class="setup" id="startForm">' +
+      '<input name="leftName" value="' +
+      esc(state.teams.left.name) +
+      '" maxlength="24" aria-label="Left team name">' +
+      '<input name="rightName" value="' +
+      esc(state.teams.right.name) +
+      '" maxlength="24" aria-label="Right team name">' +
+      '<button class="primary" type="submit">Play seeded game</button>' +
+      '<button class="ghost" name="random" type="submit">Draw from the full bank</button>' +
+      "</form>" +
+      '<p class="keys">Family phones can edit those names. Seeded game uses the existing four rounds and five fast-money questions, in order.</p>' +
+      settingsPanelHtml() +
+      roomFooter()
+    );
   }
 
   function renderGame(state) {
@@ -328,13 +368,23 @@
       "</div>" +
       answerButtons(state) +
       controlButtons(state) +
-      '<p class="keys">1–8 reveal · 0 miss · X strike · A/D buzz (or pick a tied team) · P play · O pass · U undo · N next · F fast money · Enter reveal fast money</p>' +
-      settingsPanelHtml()
+      '<p class="keys">One guess per turn. Next guess after a hit. 1–8 reveal · 0 miss · X strike · left/right Control or Shift buzz · P play · O pass · U undo · N next · F fast money</p>' +
+      settingsPanelHtml() +
+      roomFooter()
     );
   }
 
   function render() {
     if (!holdingHost) {
+      if (Room.isValidRoomCode(room) && !claimReady) {
+        app.innerHTML =
+          '<header><h1 class="wordmark">SURVEY NIGHT</h1><div class="phase">Host</div></header>' +
+          '<p class="host-q">Joining room ' +
+          esc(room) +
+          "…</p>" +
+          roomFooter();
+        return;
+      }
       renderBlocked();
       return;
     }
@@ -349,6 +399,7 @@
     if (name === "STRIKE") return dispatch({ type: "STRIKE" });
     if (name === "PLAY") return dispatch({ type: "PLAY" });
     if (name === "PASS") return dispatch({ type: "PASS" });
+    if (name === "NEXT_GUESS") return dispatch({ type: "NEXT_GUESS" });
     if (name === "NEXT_ROUND") return dispatch({ type: "NEXT_ROUND" });
     if (name === "START_FAST_MONEY") return dispatch({ type: "START_FAST_MONEY" });
     if (name === "START_FAST_MONEY_LEFT") {
@@ -384,15 +435,13 @@
       return;
     }
     if (name === "TOGGLE_SOUND") {
-      settings = settingsSync.set(SurveyNightSettings.toggleSound(settings));
-      render();
+      settings = SurveyNightSettings.toggleSound(settings);
+      publish();
       return;
     }
     if (name === "TOGGLE_CONFIRM_RESET") {
-      settings = settingsSync.set(
-        SurveyNightSettings.setConfirmReset(settings, !settings.confirmReset)
-      );
-      render();
+      settings = SurveyNightSettings.setConfirmReset(settings, !settings.confirmReset);
+      publish();
     }
   }
 
@@ -401,6 +450,7 @@
     const button = event.target.closest("button");
     if (!button) return;
     if (button.dataset.reveal != null) {
+      if (!SurveyNight.canAcceptGuess(game.getState())) return;
       dispatch({ type: "REVEAL", payload: { index: Number(button.dataset.reveal) } });
       return;
     }
@@ -409,8 +459,15 @@
 
   app.addEventListener("submit", function (event) {
     event.preventDefault();
-    if (!holdingHost) return;
     const form = event.target;
+    if (form.id === "roomJoin") {
+      const next = Room.normalizeRoomCode(new FormData(form).get("room"));
+      if (Room.isValidRoomCode(next)) {
+        window.location.search = Room.joinSearch(next, { role: "host" });
+      }
+      return;
+    }
+    if (!holdingHost) return;
     if (form.id !== "startForm") return;
     const data = new FormData(form);
     const seeded = event.submitter && event.submitter.name !== "random";
@@ -419,8 +476,8 @@
       payload: {
         bank,
         seeded,
-        leftName: String(data.get("leftName") || "Team A"),
-        rightName: String(data.get("rightName") || "Team B"),
+        leftName: String(data.get("leftName") || game.getState().teams.left.name || "Team A"),
+        rightName: String(data.get("rightName") || game.getState().teams.right.name || "Team B"),
       },
     });
   });
@@ -428,9 +485,16 @@
   window.addEventListener("keydown", function (event) {
     if (!holdingHost) return;
     if (event.target && /input|textarea/i.test(event.target.tagName)) return;
+    const buzzTeam = SurveyNightKeys.teamForKeyEvent(event);
+    if (buzzTeam) {
+      event.preventDefault();
+      dispatch({ type: "BUZZ", payload: { team: buzzTeam } });
+      return;
+    }
     const key = event.key;
     if (key >= "1" && key <= "8") {
       event.preventDefault();
+      if (!SurveyNight.canAcceptGuess(game.getState())) return;
       dispatch({ type: "REVEAL", payload: { index: Number(key) - 1 } });
       return;
     }
@@ -466,6 +530,11 @@
       act("PASS");
       return;
     }
+    if (key === "g" || key === "G" || key === " ") {
+      event.preventDefault();
+      act("NEXT_GUESS");
+      return;
+    }
     if (key === "n" || key === "N") {
       event.preventDefault();
       act("NEXT_ROUND");
@@ -489,29 +558,84 @@
     }
   });
 
-  tabId = getTabId();
-  holdingHost = claimHost();
+  function takeHost(optionalState) {
+    if (!localClaimOk()) {
+      holdingHost = false;
+      claimReady = true;
+      renderBlocked();
+      return;
+    }
+    const roomClaim = Room.tryClaimHost(seenClaim, net.clientId, Date.now(), Room.HOST_TTL_MS);
+    if (!roomClaim.claimed) {
+      holdingHost = false;
+      claimReady = true;
+      renderBlocked();
+      return;
+    }
+    holdingHost = true;
+    claimReady = true;
+    myClaim = roomClaim.claim;
+    if (optionalState && optionalState.phase && optionalState.phase !== "idle") {
+      game = SurveyNight.createGame(optionalState);
+    }
+    pendingRemote.splice(0).forEach(applyRemoteAction);
+    heartbeatTimer = setInterval(function () {
+      if (!holdingHost) return;
+      if (!localClaimOk()) {
+        holdingHost = false;
+        renderBlocked();
+        return;
+      }
+      const again = Room.tryClaimHost(seenClaim, net.clientId, Date.now(), Room.HOST_TTL_MS);
+      if (!again.claimed) {
+        holdingHost = false;
+        renderBlocked();
+        return;
+      }
+      publish({ render: false });
+    }, 2000);
+    publish();
+  }
 
-  if (!holdingHost) {
-    renderBlocked();
+  tabId = getTabId();
+
+  if (!Room.isValidRoomCode(room)) {
+    claimReady = true;
+    holdingHost = false;
+    render();
     return;
   }
 
-  heartbeatTimer = setInterval(beatHostLock, 2000);
-  window.addEventListener("pagehide", releaseHost);
-
-  settingsSync = SurveyNightSettings.createSettingsSync(function (next, source) {
-    settings = next;
-    if (source !== "restore") render();
+  net = SurveyNightSync.createRoomSync({
+    room: room,
+    role: "host",
+    clientId: tabId,
+    onStatus: function (status) {
+      liveStatus = status;
+      if (holdingHost) render();
+    },
+    onState: function (envelope) {
+      if (envelope.clientId === tabId) return;
+      seenClaim = envelope.hostClaim || seenClaim;
+      if (envelope.settings) settings = SurveyNightSettings.normalize(envelope.settings);
+      if (!holdingHost && envelope.game && !claimReady) {
+        game = SurveyNight.createGame(envelope.game);
+      }
+      if (holdingHost && envelope.hostClaim && envelope.hostClaim.id !== tabId) {
+        if (!Room.winsHostClaim(currentClaim(), envelope.hostClaim, Date.now(), Room.HOST_TTL_MS)) {
+          holdingHost = false;
+          renderBlocked();
+        }
+      }
+    },
+    onAction: function (envelope) {
+      applyRemoteAction(envelope);
+    },
   });
-  settings = settingsSync.get();
 
-  sync = SurveyNightSync.createSync(function (state, source) {
-    if (!holdingHost) return;
-    if (source === "restore" && state && state.phase && state.phase !== "idle") {
-      game = SurveyNight.createGame(state);
-      render();
-    }
+  window.addEventListener("pagehide", function () {
+    writeLock(Lock.release(readLock(), tabId, Date.now(), Lock.TTL_MS));
+    if (net) net.close();
   });
 
   fetch("data/bank.json")
@@ -522,9 +646,11 @@
     .then(function (data) {
       bank = data;
       render();
+      setTimeout(function () {
+        takeHost(game.getState());
+      }, 450);
     })
     .catch(function (err) {
-      app.innerHTML =
-        '<p class="error">' + esc(err.message) + "</p>";
+      app.innerHTML = '<p class="error">' + esc(err.message) + "</p>";
     });
 })();
