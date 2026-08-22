@@ -38,6 +38,22 @@ function playFaceOffTopAnswer(game, team = "left") {
   game.dispatch({ type: "PLAY" });
 }
 
+function playReveal(game, index) {
+  const state = game.getState();
+  if (state.phase === "playing" && !state.guessReady) {
+    game.dispatch({ type: "NEXT_GUESS" });
+  }
+  return game.dispatch({ type: "REVEAL", payload: { index } });
+}
+
+function playStrike(game) {
+  const state = game.getState();
+  if (state.phase === "playing" && !state.guessReady) {
+    game.dispatch({ type: "NEXT_GUESS" });
+  }
+  return game.dispatch({ type: "STRIKE" });
+}
+
 test("extracted bank keeps the seeded sheet and host-key questions", () => {
   assert.equal(bank.rounds.length, 37);
   assert.equal(bank.fastMoney.length, 15);
@@ -154,10 +170,10 @@ test("three strikes open a steal for the other team", () => {
 test("a successful steal awards the board (including the steal answer) to the stealing team", () => {
   const game = start();
   playFaceOffTopAnswer(game, "left");
-  game.dispatch({ type: "REVEAL", payload: { index: 1 } });
-  game.dispatch({ type: "STRIKE" });
-  game.dispatch({ type: "STRIKE" });
-  game.dispatch({ type: "STRIKE" });
+  playReveal(game, 1);
+  playStrike(game);
+  playStrike(game);
+  playStrike(game);
   const stolen = game.dispatch({ type: "REVEAL", payload: { index: 2 } });
   assert.equal(stolen.phase, "round_over");
   assert.equal(stolen.winnerTeamThisRound, "right");
@@ -169,10 +185,10 @@ test("a successful steal awards the board (including the steal answer) to the st
 test("an already-revealed or out-of-range steal attempt does not flip the board", () => {
   const game = start();
   playFaceOffTopAnswer(game, "left");
-  game.dispatch({ type: "REVEAL", payload: { index: 1 } });
-  game.dispatch({ type: "STRIKE" });
-  game.dispatch({ type: "STRIKE" });
-  game.dispatch({ type: "STRIKE" });
+  playReveal(game, 1);
+  playStrike(game);
+  playStrike(game);
+  playStrike(game);
   const open = game.getState();
   assert.equal(open.phase, "steal");
   assert.equal(open.revealed[0], true);
@@ -203,10 +219,10 @@ test("an already-revealed or out-of-range steal attempt does not flip the board"
 test("a failed steal awards the board to the team that was playing", () => {
   const game = start();
   playFaceOffTopAnswer(game, "left");
-  game.dispatch({ type: "REVEAL", payload: { index: 1 } });
-  game.dispatch({ type: "STRIKE" });
-  game.dispatch({ type: "STRIKE" });
-  game.dispatch({ type: "STRIKE" });
+  playReveal(game, 1);
+  playStrike(game);
+  playStrike(game);
+  playStrike(game);
   const failed = game.dispatch({ type: "MISS" });
   assert.equal(failed.phase, "round_over");
   assert.equal(failed.winnerTeamThisRound, "left");
@@ -218,7 +234,7 @@ test("clearing the board awards the controlling team without a steal", () => {
   const game = start();
   playFaceOffTopAnswer(game, "right");
   for (let i = 1; i < 6; i++) {
-    game.dispatch({ type: "REVEAL", payload: { index: i } });
+    playReveal(game, i);
   }
   const state = game.getState();
   assert.equal(state.phase, "round_over");
@@ -230,17 +246,17 @@ test("double and triple multipliers apply to the revealed board", () => {
   const game = start();
   // finish round 1 quickly
   playFaceOffTopAnswer(game, "left");
-  for (let i = 1; i < 6; i++) game.dispatch({ type: "REVEAL", payload: { index: i } });
+  for (let i = 1; i < 6; i++) playReveal(game, i);
   game.dispatch({ type: "NEXT_ROUND" });
   playFaceOffTopAnswer(game, "left");
-  for (let i = 1; i < 6; i++) game.dispatch({ type: "REVEAL", payload: { index: i } });
+  for (let i = 1; i < 6; i++) playReveal(game, i);
   game.dispatch({ type: "NEXT_ROUND" });
   assert.equal(game.getState().rounds[2].multiplier, 2);
   playFaceOffTopAnswer(game, "left");
-  game.dispatch({ type: "REVEAL", payload: { index: 1 } });
-  game.dispatch({ type: "STRIKE" });
-  game.dispatch({ type: "STRIKE" });
-  game.dispatch({ type: "STRIKE" });
+  playReveal(game, 1);
+  playStrike(game);
+  playStrike(game);
+  playStrike(game);
   game.dispatch({ type: "MISS" });
   const doubleRound = game.getState();
   assert.equal(doubleRound.roundIndex, 2);
@@ -263,7 +279,7 @@ test("fast money records hits, misses, blocks duplicates, and uses the 200-point
   for (let round = 0; round < 4; round++) {
     playFaceOffTopAnswer(game, "left");
     const n = game.getState().rounds[round].answers.length;
-    for (let i = 1; i < n; i++) game.dispatch({ type: "REVEAL", payload: { index: i } });
+    for (let i = 1; i < n; i++) playReveal(game, i);
     if (round < 3) game.dispatch({ type: "NEXT_ROUND" });
   }
   const mainOver = game.dispatch({ type: "NEXT_ROUND" });
@@ -340,7 +356,7 @@ test("the last P1 fast-money reveal stays public until the host continues to P2"
   for (let round = 0; round < 4; round++) {
     playFaceOffTopAnswer(game, "left");
     const n = game.getState().rounds[round].answers.length;
-    for (let i = 1; i < n; i++) game.dispatch({ type: "REVEAL", payload: { index: i } });
+    for (let i = 1; i < n; i++) playReveal(game, i);
     if (round < 3) game.dispatch({ type: "NEXT_ROUND" });
   }
   game.dispatch({ type: "NEXT_ROUND" });
@@ -418,8 +434,8 @@ test("a failed already-up or out-of-range reveal leaves undo of the last good re
 test("undo restores the prior strikes after a strike", () => {
   const game = start();
   playFaceOffTopAnswer(game, "left");
-  game.dispatch({ type: "REVEAL", payload: { index: 1 } });
-  game.dispatch({ type: "STRIKE" });
+  playReveal(game, 1);
+  playStrike(game);
   const struck = game.getState();
   assert.equal(struck.strikes, 1);
   assert.equal(struck.phase, "playing");
@@ -436,10 +452,10 @@ test("undo restores the prior strikes after a strike", () => {
 test("undo takes back a steal that was the last action", () => {
   const game = start();
   playFaceOffTopAnswer(game, "left");
-  game.dispatch({ type: "REVEAL", payload: { index: 1 } });
-  game.dispatch({ type: "STRIKE" });
-  game.dispatch({ type: "STRIKE" });
-  game.dispatch({ type: "STRIKE" });
+  playReveal(game, 1);
+  playStrike(game);
+  playStrike(game);
+  playStrike(game);
   assert.equal(game.getState().phase, "steal");
   game.dispatch({ type: "REVEAL", payload: { index: 2 } });
   const stolen = game.getState();
@@ -459,7 +475,7 @@ test("undo takes back a steal that was the last action", () => {
 test("undo is cleared after NEXT_ROUND and START_FAST_MONEY", () => {
   const game = start();
   playFaceOffTopAnswer(game, "left");
-  for (let i = 1; i < 6; i++) game.dispatch({ type: "REVEAL", payload: { index: i } });
+  for (let i = 1; i < 6; i++) playReveal(game, i);
   assert.ok(game.getState().undoOf);
   assert.equal(game.getState().phase, "round_over");
   assert.equal(game.getState().roundIndex, 0);
@@ -477,7 +493,7 @@ test("undo is cleared after NEXT_ROUND and START_FAST_MONEY", () => {
   for (let round = 1; round < 4; round++) {
     playFaceOffTopAnswer(game, "left");
     const n = game.getState().rounds[round].answers.length;
-    for (let i = 1; i < n; i++) game.dispatch({ type: "REVEAL", payload: { index: i } });
+    for (let i = 1; i < n; i++) playReveal(game, i);
     game.dispatch({ type: "NEXT_ROUND" });
   }
   const fm = game.dispatch({ type: "START_FAST_MONEY" });
@@ -494,8 +510,8 @@ test("undo is cleared after NEXT_ROUND and START_FAST_MONEY", () => {
 test("reset from mid-game returns to a fresh setup without requiring game_over", () => {
   const game = start();
   playFaceOffTopAnswer(game, "left");
-  game.dispatch({ type: "REVEAL", payload: { index: 1 } });
-  game.dispatch({ type: "STRIKE" });
+  playReveal(game, 1);
+  playStrike(game);
   assert.notEqual(game.getState().phase, "game_over");
   assert.notEqual(game.getState().phase, "idle");
 
