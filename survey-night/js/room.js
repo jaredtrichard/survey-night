@@ -60,6 +60,53 @@
     };
   }
 
+  function advertisedShare(origin) {
+    const base = String(origin || "").replace(/\/+$/, "") + "/";
+    return absoluteShareUrls(base);
+  }
+
+  function isPublicPagesHref(href) {
+    return /github\.io/i.test(String(href || ""));
+  }
+
+  function shareUrlsForDisplay(pageHref, advertised) {
+    if (advertised && advertised.host && advertised.team) {
+      return { host: advertised.host, team: advertised.team };
+    }
+    if (advertised && advertised.origin) {
+      return advertisedShare(advertised.origin);
+    }
+    if (isPublicPagesHref(pageHref)) {
+      return { host: "", team: "" };
+    }
+    return absoluteShareUrls(pageHref);
+  }
+
+  function isLanIPv4(address) {
+    const ip = String(address || "");
+    if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(ip)) return true;
+    if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip)) return true;
+    return /^172\.(1[6-9]|2[0-9]|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(ip);
+  }
+
+  function pickLanAddress(nics) {
+    const found = [];
+    const list = nics || {};
+    Object.keys(list).forEach(function (name) {
+      (list[name] || []).forEach(function (info) {
+        if (!info || info.internal) return;
+        if (info.family !== "IPv4" && info.family !== 4) return;
+        if (info.address) found.push(info.address);
+      });
+    });
+    const preferred = found.find(isLanIPv4);
+    return preferred || found[0] || "127.0.0.1";
+  }
+
+  function lanOrigin(address, port) {
+    return "http://" + address + ":" + Number(port || 8787);
+  }
+
   function topics() {
     return {
       state: TOPIC_ROOT + "/" + HOUSE + "/state",
@@ -138,6 +185,13 @@
     return !!(seat && seat.id && !isExpiredClaim(seat, now, ttl));
   }
 
+  function reclaimSeats(seats, now, ttl) {
+    const next = normalizeSeats(seats);
+    if (!liveSeat(next.left, now, ttl)) next.left = null;
+    if (!liveSeat(next.right, now, ttl)) next.right = null;
+    return next;
+  }
+
   function bindSeat(seats, role, clientId, now, ttl) {
     const next = normalizeSeats(seats);
     if ((role !== "left" && role !== "right") || !clientId) return next;
@@ -168,7 +222,7 @@
   }
 
   function assignSeat(seats, clientId, now, ttl, prefer) {
-    const next = normalizeSeats(seats);
+    const next = reclaimSeats(seats, now, ttl);
     if (!clientId) return { seats: next, team: null, reason: "Missing client." };
 
     const already = seatForClient(next, clientId, now, ttl);
@@ -358,6 +412,12 @@
     joinPath,
     sharePages,
     absoluteShareUrls,
+    advertisedShare,
+    isPublicPagesHref,
+    shareUrlsForDisplay,
+    isLanIPv4,
+    pickLanAddress,
+    lanOrigin,
     topics,
     teamLabel,
     authorizeAction,
@@ -365,6 +425,8 @@
     emptySeats,
     normalizeSeats,
     bindSeat,
+    liveSeat,
+    reclaimSeats,
     seatForClient,
     assignSeat,
     isLiveGame,

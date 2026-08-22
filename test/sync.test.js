@@ -3,20 +3,22 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 require("../survey-night/js/room.js");
-require("../survey-night/js/mqtt-lite.js");
 const Room = require("../survey-night/js/room.js");
 const Sync = require("../survey-night/js/sync.js");
 
-test("living-room sync is a house, not localStorage-only", () => {
-  assert.ok(Array.isArray(Sync.BROKERS));
-  assert.ok(Sync.BROKERS.every((url) => /^wss:\/\//.test(url)));
+test("living-room sync is the local house, not a public MQTT broker", () => {
+  assert.equal(Sync.BROKERS, undefined);
   assert.equal(typeof Sync.createRoomSync, "function");
+  const paths = Sync.housePaths();
+  assert.equal(paths.events, "/house/events");
+  assert.equal(paths.snapshot, "/house/snapshot");
+  assert.equal(paths.lan, "/lan.json");
 });
 
 test("TV, host, and team phones join the default house with no code", () => {
-  const tv = Sync.createRoomSync({ role: "tv", urls: [] });
-  const host = Sync.createRoomSync({ role: "host", urls: [] });
-  const team = Sync.createRoomSync({ role: "team", urls: [] });
+  const tv = Sync.createRoomSync({ role: "tv" });
+  const host = Sync.createRoomSync({ role: "host" });
+  const team = Sync.createRoomSync({ role: "team" });
   assert.equal(tv.room, Room.HOUSE);
   assert.equal(host.room, Room.HOUSE);
   assert.equal(team.room, Room.HOUSE);
@@ -29,8 +31,8 @@ test("TV, host, and team phones join the default house with no code", () => {
 });
 
 test("host is the only role that can publish game state", () => {
-  const tv = Sync.createRoomSync({ role: "tv", urls: [] });
-  const host = Sync.createRoomSync({ role: "host", urls: [] });
+  const tv = Sync.createRoomSync({ role: "tv" });
+  const host = Sync.createRoomSync({ role: "host" });
   assert.equal(tv.publishState({ phase: "idle" }), false);
   assert.equal(typeof host.publishAction, "function");
   tv.close();

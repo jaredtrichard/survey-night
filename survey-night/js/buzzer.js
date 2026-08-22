@@ -67,8 +67,13 @@
   }
 
   function statusLine() {
+    const now = Date.now();
+    const leftLive = Room.liveSeat(seats.left, now, Room.HOST_TTL_MS);
+    const rightLive = Room.liveSeat(seats.right, now, Room.HOST_TTL_MS);
     if (!team) {
-      if (seats.left && seats.right) return "Both teams are already seated.";
+      if (leftLive && rightLive && !Room.seatForClient(seats, clientId, now, Room.HOST_TTL_MS)) {
+        return "Both teams are already seated.";
+      }
       return "Joining this house. First phone is team 1, second is team 2.";
     }
     if (state.phase === "idle") return "Type your team name. Wait for the host to start.";
@@ -167,7 +172,7 @@
   }
 
   function adoptSeat(nextSeats) {
-    seats = Room.normalizeSeats(nextSeats);
+    seats = Room.reclaimSeats(nextSeats, Date.now(), Room.HOST_TTL_MS);
     const now = Date.now();
     const seated = Room.seatForClient(seats, clientId, now, Room.HOST_TTL_MS);
     if (seated && seated !== team) {

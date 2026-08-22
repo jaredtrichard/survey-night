@@ -4,7 +4,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const Room = require("../survey-night/js/room.js");
 const Keys = require("../survey-night/js/keys.js");
-const Mqtt = require("../survey-night/js/mqtt-lite.js");
 
 test("everyone joins the same house with no room code", () => {
   assert.equal(Room.HOUSE, "house");
@@ -29,18 +28,33 @@ test("everyone joins the same house with no room code", () => {
 test("TV share links are one host URL and one team-login URL", () => {
   assert.deepEqual(Room.sharePages(), { host: "host.html", team: "buzzer.html" });
   assert.equal(Object.keys(Room.sharePages()).length, 2);
-  const urls = Room.absoluteShareUrls(
+  const lan = Room.shareUrlsForDisplay("http://localhost:8787/tv.html", {
+    origin: "http://192.168.1.20:8787",
+  });
+  assert.equal(lan.host, "http://192.168.1.20:8787/host.html");
+  assert.equal(lan.team, "http://192.168.1.20:8787/buzzer.html");
+  const pages = Room.absoluteShareUrls(
     "https://jaredtrichard.github.io/survey-night/survey-night/tv.html"
   );
-  assert.equal(
-    urls.host,
-    "https://jaredtrichard.github.io/survey-night/survey-night/host.html"
+  assert.match(pages.host, /host\.html$/);
+  const hidden = Room.shareUrlsForDisplay(
+    "https://jaredtrichard.github.io/survey-night/survey-night/tv.html",
+    null
   );
-  assert.equal(
-    urls.team,
-    "https://jaredtrichard.github.io/survey-night/survey-night/buzzer.html"
-  );
-  assert.equal(/team=left|team=right|\?room=/i.test(urls.host + urls.team), false);
+  assert.equal(hidden.host, "");
+  assert.equal(hidden.team, "");
+  assert.equal(/team=left|team=right|\?room=/i.test(lan.host + lan.team), false);
+});
+
+test("LAN picker prefers a private Wi-Fi address over localhost", () => {
+  const ip = Room.pickLanAddress({
+    lo: [{ family: "IPv4", address: "127.0.0.1", internal: true }],
+    eth0: [{ family: "IPv4", address: "192.168.4.12", internal: false }],
+  });
+  assert.equal(ip, "192.168.4.12");
+  assert.equal(Room.lanOrigin(ip, 8787), "http://192.168.4.12:8787");
+  assert.equal(Room.isLanIPv4("10.0.0.8"), true);
+  assert.equal(Room.isLanIPv4("8.8.8.8"), false);
 });
 
 test("first team phone sits as team 1, second as team 2", () => {
@@ -177,6 +191,24 @@ test("spoofed host role is rejected unless the clientId holds the host claim", (
   assert.equal(firstRight.ok, true);
 });
 
+test("a stale expired team claim does not block the next two phones from seating as team 1 then 2", () => {
+  const stale = {
+    left: { id: "ghost-left", at: 1000, since: 1000 },
+    right: { id: "ghost-right", at: 1100, since: 1100 },
+  };
+  const now = 1100 + Room.HOST_TTL_MS + 50;
+  const pruned = Room.reclaimSeats(stale, now, Room.HOST_TTL_MS);
+  assert.equal(pruned.left, null);
+  assert.equal(pruned.right, null);
+  const first = Room.assignSeat(stale, "phone-a", now, Room.HOST_TTL_MS);
+  assert.equal(first.team, "left");
+  assert.equal(first.seats.left.id, "phone-a");
+  const second = Room.assignSeat(first.seats, "phone-b", now + 1, Room.HOST_TTL_MS);
+  assert.equal(second.team, "right");
+  assert.equal(second.seats.right.id, "phone-b");
+  assert.equal(second.seats.left.id, "phone-a");
+});
+
 test("an expired family seat can be claimed by a later phone", () => {
   const stale = {
     host: { id: "host-real", at: 1000, since: 1000 },
@@ -199,6 +231,22 @@ test("an expired family seat can be claimed by a later phone", () => {
   const reused = Room.assignSeat(stale, "left-new", 1000 + Room.HOST_TTL_MS + 1, Room.HOST_TTL_MS);
   assert.equal(reused.team, "left");
   assert.equal(reused.seats.left.id, "left-new");
+});
+
+test("host reload adopt prefers live in-progress state over idle start", () => {
+  const live = { phase: "playing", version: 9, roundIndex: 1 };
+  const idle = { phase: "idle", version: 0 };
+  assert.equal(Room.preferLiveGame(idle, live).phase, "playing");
+  assert.equal(Room.preferLiveGame(idle, live).version, 9);
+  assert.equal(Room.shouldRetainPublish(idle, live), false);
+  const reload = Room.decideHostClaim({
+    receivedSnapshot: true,
+    seenGame: live,
+    clientId: "host-reload",
+    now: 8000,
+  });
+  assert.equal(reload.action, "claim");
+  assert.equal(reload.adoptGame, true);
 });
 
 test("host claim waits for a snapshot and never retain-publishes idle over a live board", () => {
@@ -342,21 +390,3 @@ test("left Control/Shift buzz team 1; right Control/Shift buzz team 2", () => {
   assert.equal(Keys.teamForKeyEvent({ key: "a" }), null);
 });
 
-test("MQTT reconnect stays on the broker the room already used", () => {
-  assert.equal(Mqtt.nextBrokerIndex(0, true, 2), 0);
-  assert.equal(Mqtt.nextBrokerIndex(0, false, 2), 0);
-  assert.equal(Mqtt.nextBrokerIndex(1, true, 2), 1);
-});
-
-test("MQTT packets encode remaining length and round-trip a publish", () => {
-  assert.deepEqual(Mqtt.encodeRemainingLength(0), [0]);
-  assert.deepEqual(Mqtt.encodeRemainingLength(127), [127]);
-  assert.deepEqual(Mqtt.encodeRemainingLength(128), [128, 1]);
-  const bytes = Mqtt.encodePublish("survey/house/state", '{"ok":true}', true);
-  const decoded = Mqtt.decodePackets(bytes);
-  assert.equal(decoded.messages.length, 1);
-  assert.equal(decoded.messages[0].type, "publish");
-  assert.equal(decoded.messages[0].topic, "survey/house/state");
-  assert.equal(decoded.messages[0].payload, '{"ok":true}');
-  assert.equal(decoded.messages[0].retain, true);
-});

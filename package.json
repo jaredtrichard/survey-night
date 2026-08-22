@@ -3,6 +3,7 @@
   "private": true,
   "description": "Live play-at-home survey game",
   "scripts": {
+    "start": "node scripts/house-server.js",
     "test": "node --test test/*.test.js",
     "extract": "node scripts/extract-bank.js"
   }

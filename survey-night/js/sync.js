@@ -1,20 +1,25 @@
 /**
  * Multi-device live sync for Survey Night.
- * Host publishes game state; TV / host / team phones share one house topic.
- * MQTT over a public WebSocket broker works from static GitHub Pages.
- * BroadcastChannel is only a same-browser extra, not the living-room path.
+ * The HDMI computer's local house is the source of truth.
+ * Phones talk to that machine on the house Wi-Fi — not a public broker.
+ * BroadcastChannel is only a same-browser extra.
  */
 (function (root) {
   "use strict";
 
   const Room = root.SurveyNightRoom || (typeof require === "function" ? require("./room.js") : null);
-  const Mqtt = root.SurveyNightMqtt || (typeof require === "function" ? require("./mqtt-lite.js") : null);
   const CHANNEL = "survey-night-live";
   const STORAGE_KEY = "survey-night-state-v1";
-  const BROKERS = [
-    "wss://broker.emqx.io:8084/mqtt",
-    "wss://broker.hivemq.com:8884/mqtt",
-  ];
+
+  function housePaths() {
+    return {
+      events: "/house/events",
+      action: "/house/action",
+      state: "/house/state",
+      snapshot: "/house/snapshot",
+      lan: "/lan.json",
+    };
+  }
 
   function clientIdFor(role) {
     return (
@@ -54,6 +59,35 @@
     };
   }
 
+  function postJson(path, body) {
+    if (typeof fetch !== "function") return Promise.resolve(null);
+    return fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then(function (res) {
+        return res.json().catch(function () {
+          return null;
+        });
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function getJson(path) {
+    if (typeof fetch !== "function") return Promise.resolve(null);
+    return fetch(path, { cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
   function createRoomSync(options) {
     const opts = options || {};
     const room = Room.HOUSE;
@@ -62,9 +96,10 @@
     const onState = opts.onState;
     const onAction = opts.onAction;
     const onStatus = opts.onStatus;
-    const topics = Room.topics();
+    const paths = housePaths();
     let status = "connecting";
-    let mqtt = null;
+    let stream = null;
+    let closed = false;
     const local = createLocalMirror(function (envelope) {
       if (!Room.sameRoom(envelope)) return;
       deliver(envelope, "channel");
@@ -86,38 +121,57 @@
 
     function publishEnvelope(envelope) {
       const packed = Room.makeEnvelope(envelope);
-      const raw = JSON.stringify(packed);
       local.publish(packed);
-      if (!mqtt) return false;
-      if (packed.kind === "state") return mqtt.publish(topics.state, raw, true);
-      return mqtt.publish(topics.action, raw, false);
+      if (closed) return false;
+      const path = packed.kind === "state" ? paths.state : paths.action;
+      postJson(path, packed).then(function (result) {
+        if (!result) return;
+        if (result.snapshot) deliver(result.snapshot, "house");
+      });
+      return true;
     }
 
-    if (Mqtt && Mqtt.createMqttClient) {
-      mqtt = Mqtt.createMqttClient({
-        urls: opts.urls || BROKERS,
-        clientId: "mqtt-" + clientId,
-        onOpen() {
-          setStatus("live");
-        },
-        onClose() {
-          if (status !== "closed") setStatus("reconnecting");
-        },
-        onError() {
-          if (status !== "closed") setStatus("reconnecting");
-        },
-        onMessage(msg) {
-          const envelope = Room.parseEnvelope(msg && msg.payload);
-          if (!envelope) return;
-          const source = msg.topic === topics.action ? "action" : "mqtt";
-          deliver(envelope, source);
-        },
+    function pullSnapshot() {
+      getJson(paths.snapshot).then(function (envelope) {
+        const parsed = Room.parseEnvelope(envelope);
+        if (parsed) deliver(parsed, "house");
       });
-      mqtt.subscribe(topics.state);
-      mqtt.subscribe(topics.action);
-    } else {
-      setStatus("error");
     }
+
+    function startStream() {
+      if (closed) return;
+      if (typeof EventSource === "undefined") {
+        pullSnapshot();
+        setStatus("error");
+        return;
+      }
+      try {
+        stream = new EventSource(
+          paths.events +
+            "?role=" +
+            encodeURIComponent(role) +
+            "&clientId=" +
+            encodeURIComponent(clientId)
+        );
+      } catch (err) {
+        setStatus("error");
+        return;
+      }
+      stream.onopen = function () {
+        setStatus("live");
+      };
+      stream.onmessage = function (event) {
+        const envelope = Room.parseEnvelope(event.data);
+        if (!envelope) return;
+        deliver(envelope, envelope.kind === "action" ? "action" : "house");
+      };
+      stream.onerror = function () {
+        if (!closed) setStatus("reconnecting");
+      };
+      pullSnapshot();
+    }
+
+    startStream();
 
     return {
       room,
@@ -150,8 +204,15 @@
         });
       },
       close() {
+        closed = true;
         setStatus("closed");
-        if (mqtt) mqtt.close();
+        if (stream) {
+          try {
+            stream.close();
+          } catch (err) {
+            /* ignore */
+          }
+        }
         local.close();
       },
     };
@@ -201,9 +262,9 @@
   root.SurveyNightSync = {
     createSync,
     createRoomSync,
+    housePaths,
     CHANNEL,
     STORAGE_KEY,
-    BROKERS,
     clientIdFor,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

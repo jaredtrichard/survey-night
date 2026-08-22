@@ -62,8 +62,25 @@ test("join UI has one team login and no room codes or family-side links", () => 
   assert.match(tvHtml, /shareTeam/);
   assert.match(tvHtml, /Team login/);
   assert.equal(/left family|right family|team=left|team=right/i.test(tvHtml + tvJs), false);
-  assert.match(tvJs, /absoluteShareUrls/);
+  assert.match(tvJs, /shareUrlsForDisplay/);
   assert.ok(!fs.existsSync(path.join(ROOT, "js/hub.js")));
+});
+
+test("live play is the HDMI computer, not github.io MQTT", () => {
+  const sync = fs.readFileSync(path.join(ROOT, "js/sync.js"), "utf8");
+  const tv = fs.readFileSync(path.join(ROOT, "js/tv.js"), "utf8");
+  const readme = fs.readFileSync(path.join(__dirname, "..", "README.md"), "utf8");
+  const pkg = fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8");
+  const server = fs.readFileSync(path.join(__dirname, "..", "scripts/house-server.js"), "utf8");
+  const shipped = [sync, tv, readme, pkg, server].join("\n");
+  assert.equal(/broker\.emqx|broker\.hivemq|wss:\/\//i.test(shipped), false);
+  assert.match(pkg, /"start": "node scripts\/house-server\.js"/);
+  assert.match(readme, /npm start/);
+  assert.match(readme, /192\.168/);
+  assert.match(readme, /HDMI/);
+  assert.match(tv, /\/lan\.json/);
+  assert.match(sync, /\/house\/events/);
+  assert.ok(!fs.existsSync(path.join(ROOT, "js/mqtt-lite.js")));
 });
 
 test("TV has no tap-to-enable sound overlay, banner, or copy", () => {

@@ -22,7 +22,7 @@
   const app = document.getElementById("app");
 
   const Room = globalThis.SurveyNightRoom;
-  const shareUrls = Room.absoluteShareUrls(window.location.href);
+  let shareUrls = Room.shareUrlsForDisplay(window.location.href, null);
   let net = null;
   let lastVersion = -1;
   let settings = SurveyNightSettings.defaults();
@@ -178,6 +178,19 @@
   }
 
   function fillShareButtons() {
+    const lead = document.querySelector(".tv-share-lead");
+    if (!shareUrls.host || !shareUrls.team) {
+      if (shareHost) shareHost.textContent = "Run npm start on this HDMI computer";
+      if (shareTeam) shareTeam.textContent = "Then open the LAN TV address it prints";
+      if (lead) {
+        lead.textContent =
+          "This TV is not the house yet. On the HDMI computer run npm start and open the LAN TV URL. Do not send github.io links to the phones.";
+      }
+      return;
+    }
+    if (lead) {
+      lead.textContent = "Send these Wi-Fi links to the phones. Same house — no code to type.";
+    }
     if (shareHost) {
       shareHost.textContent = shareUrls.host;
       shareHost.setAttribute("aria-label", "Copy host link");
@@ -294,6 +307,19 @@
   fillShareButtons();
   renderShare(null);
 
+  fetch("/lan.json", { cache: "no-store" })
+    .then(function (res) {
+      return res.ok ? res.json() : null;
+    })
+    .then(function (lan) {
+      shareUrls = Room.shareUrlsForDisplay(window.location.href, lan);
+      fillShareButtons();
+    })
+    .catch(function () {
+      shareUrls = Room.shareUrlsForDisplay(window.location.href, null);
+      fillShareButtons();
+    });
+
   if (shareHost) {
     shareHost.addEventListener("click", function () {
       copyShare(shareHost, shareUrls.host);
@@ -314,7 +340,7 @@
     onState: function (envelope, source) {
       if (envelope.settings) settings = SurveyNightSettings.normalize(envelope.settings);
       renderSettings();
-      if (source === "mqtt" || source === "restore") {
+      if (source === "house" || source === "restore") {
         if (envelope.game && typeof envelope.game.version === "number") {
           if (lastVersion < 0) lastVersion = envelope.game.version;
         }

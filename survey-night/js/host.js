@@ -90,6 +90,7 @@
     if (!holdingHost || !net) return;
     const outgoing = game.getState();
     if (!Room.shouldRetainPublish(outgoing, seenGame)) return;
+    seats = Room.reclaimSeats(seats, Date.now(), Room.HOST_TTL_MS);
     net.publishState(outgoing, {
       settings: settings,
       hostClaim: currentClaim(),
@@ -155,8 +156,14 @@
   }
 
   function houseFooter() {
-    const left = seats.left ? game.getState().teams.left.name : "waiting";
-    const right = seats.right ? game.getState().teams.right.name : "waiting";
+    const now = Date.now();
+    const state = game.getState();
+    const left = Room.liveSeat(seats.left, now, Room.HOST_TTL_MS)
+      ? state.teams.left.name
+      : "waiting";
+    const right = Room.liveSeat(seats.right, now, Room.HOST_TTL_MS)
+      ? state.teams.right.name
+      : "waiting";
     return (
       '<div class="room-card">' +
       '<div class="live-line">' +
@@ -168,7 +175,7 @@
       "<p>Team 2 · " +
       esc(right) +
       "</p>" +
-      '<p class="keys">TV, this host, and team login all join this house. Team phones set their own names.</p>' +
+      '<p class="keys">This house is the HDMI computer. Team phones set their own names.</p>' +
       "</div>"
     );
   }
@@ -575,7 +582,9 @@
     if (Room.isLiveGame(next)) {
       game = SurveyNight.createGame(next);
       seenGame = next;
+      return true;
     }
+    return false;
   }
 
   function takeHost(optionalState) {
@@ -681,9 +690,9 @@
         const liveLocal = Room.isLiveGame(game.getState()) ? game.getState() : seenGame;
         seenGame = Room.preferLiveGame(envelope.game, liveLocal);
       }
-      if (envelope.seats) seats = Room.normalizeSeats(envelope.seats);
+      if (envelope.seats) seats = Room.reclaimSeats(envelope.seats, Date.now(), Room.HOST_TTL_MS);
       if (envelope.settings) settings = SurveyNightSettings.normalize(envelope.settings);
-      if (!holdingHost && Room.isLiveGame(seenGame)) {
+      if (Room.isLiveGame(seenGame) && !Room.isLiveGame(game.getState())) {
         game = SurveyNight.createGame(seenGame);
       }
       if (holdingHost && envelope.hostClaim && envelope.hostClaim.id !== tabId) {
@@ -694,6 +703,7 @@
         }
       }
       considerClaim();
+      render();
     },
     onAction: function (envelope) {
       applyRemoteAction(envelope);
