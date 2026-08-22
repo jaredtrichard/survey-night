@@ -582,8 +582,10 @@
   }
 
   function adoptSeenGame() {
-    if (Room.isLiveGame(seenGame)) {
-      game = SurveyNight.createGame(seenGame);
+    const next = Room.preferLiveGame(seenGame, game.getState());
+    if (Room.isLiveGame(next)) {
+      game = SurveyNight.createGame(next);
+      seenGame = next;
     }
   }
 
@@ -619,11 +621,13 @@
       waitElapsed: waitElapsed,
       seenClaim: seenClaim,
       seenGame: seenGame,
+      ourClaim: myClaim,
+      holdingHost: holdingHost,
       clientId: net.clientId,
       now: Date.now(),
       ttl: Room.HOST_TTL_MS,
     });
-    if (decision.action === "wait") return;
+    if (decision.action === "wait" || decision.action === "keep") return;
     if (decision.action === "yield") {
       if (holdingHost) adoptSeenGame();
       yieldHost();
@@ -641,13 +645,23 @@
           yieldHost();
           return;
         }
-        const again = Room.tryClaimHost(seenClaim, net.clientId, Date.now(), Room.HOST_TTL_MS);
+        const now = Date.now();
+        if (seenClaim && seenClaim.id !== net.clientId && !Room.isExpiredClaim(seenClaim, now, Room.HOST_TTL_MS)) {
+          if (!Room.winsHostClaim(myClaim, seenClaim, now, Room.HOST_TTL_MS)) {
+            adoptSeenGame();
+            yieldHost();
+            return;
+          }
+          myClaim = currentClaim();
+          publish({ render: false });
+          return;
+        }
+        const again = Room.tryClaimHost(myClaim || seenClaim, net.clientId, now, Room.HOST_TTL_MS);
         if (!again.claimed) {
           yieldHost();
           return;
         }
         myClaim = again.claim;
-        seenClaim = myClaim;
         publish({ render: false });
         return;
       }
@@ -682,14 +696,17 @@
       if (envelope.clientId === tabId) return;
       receivedSnapshot = true;
       seenClaim = envelope.hostClaim || seenClaim;
-      if (envelope.game) seenGame = envelope.game;
+      if (envelope.game) {
+        const liveLocal = Room.isLiveGame(game.getState()) ? game.getState() : seenGame;
+        seenGame = Room.preferLiveGame(envelope.game, liveLocal);
+      }
       if (envelope.seats) seats = Room.normalizeSeats(envelope.seats);
       if (envelope.settings) settings = SurveyNightSettings.normalize(envelope.settings);
-      if (!holdingHost && Room.isLiveGame(envelope.game)) {
-        game = SurveyNight.createGame(envelope.game);
+      if (!holdingHost && Room.isLiveGame(seenGame)) {
+        game = SurveyNight.createGame(seenGame);
       }
       if (holdingHost && envelope.hostClaim && envelope.hostClaim.id !== tabId) {
-        if (!Room.winsHostClaim(currentClaim(), envelope.hostClaim, Date.now(), Room.HOST_TTL_MS)) {
+        if (!Room.winsHostClaim(myClaim || currentClaim(), envelope.hostClaim, Date.now(), Room.HOST_TTL_MS)) {
           adoptSeenGame();
           yieldHost();
           return;

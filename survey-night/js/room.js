@@ -196,6 +196,12 @@
     return (outgoingGame.version || 0) > (seenGame.version || 0);
   }
 
+  function preferLiveGame(incoming, current) {
+    if (isLiveGame(current) && !isLiveGame(incoming)) return current;
+    if (incoming == null) return current || null;
+    return incoming;
+  }
+
   function decideHostClaim(input) {
     const opts = input || {};
     const now = typeof opts.now === "number" ? opts.now : 0;
@@ -203,12 +209,21 @@
     const clientId = opts.clientId || "";
     const seenClaim = opts.seenClaim || null;
     const seenGame = opts.seenGame || null;
+    const ourClaim = opts.ourClaim || null;
+    const holdingHost = !!opts.holdingHost;
     const receivedSnapshot = !!opts.receivedSnapshot;
     const waitElapsed = !!opts.waitElapsed;
     const otherLive =
       !!(seenClaim && seenClaim.id && seenClaim.id !== clientId && !isExpiredClaim(seenClaim, now, ttl));
 
-    if (otherLive) return { action: "yield" };
+    if (otherLive) {
+      const weWin = !!(ourClaim && winsHostClaim(ourClaim, seenClaim, now, ttl));
+      if (weWin) {
+        return { action: holdingHost ? "keep" : "claim", adoptGame: isLiveGame(seenGame) };
+      }
+      return { action: "yield" };
+    }
+    if (holdingHost) return { action: "keep" };
     if (!receivedSnapshot && !waitElapsed) return { action: "wait" };
     if (isLiveGame(seenGame)) return { action: "claim", adoptGame: true };
     if (receivedSnapshot || waitElapsed) return { action: "claim", adoptGame: false };
@@ -302,6 +317,7 @@
     bindSeat,
     isLiveGame,
     shouldRetainPublish,
+    preferLiveGame,
     decideHostClaim,
     isExpiredClaim,
     tryClaimHost,

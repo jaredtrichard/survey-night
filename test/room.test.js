@@ -183,6 +183,41 @@ test("host claim waits for a snapshot and never retain-publishes idle over a liv
   assert.equal(emptyRoom.adoptGame, false);
 });
 
+test("an incumbent who wins the claim stays host when a later hostClaim appears", () => {
+  const live = { phase: "playing", version: 20 };
+  const idle = { phase: "idle", version: 0 };
+  const incumbent = { id: "host-a", at: 5000, since: 1000 };
+  const later = { id: "host-b", at: 5100, since: 4800 };
+
+  const kept = Room.decideHostClaim({
+    receivedSnapshot: true,
+    waitElapsed: true,
+    holdingHost: true,
+    ourClaim: incumbent,
+    seenClaim: later,
+    seenGame: idle,
+    clientId: "host-a",
+    now: 5200,
+  });
+  assert.equal(kept.action, "keep");
+  assert.equal(Room.preferLiveGame(idle, live).phase, "playing");
+  assert.equal(Room.preferLiveGame(idle, live).version, 20);
+  assert.equal(Room.shouldRetainPublish(idle, live), false);
+
+  const challenger = Room.decideHostClaim({
+    receivedSnapshot: true,
+    waitElapsed: true,
+    holdingHost: false,
+    ourClaim: later,
+    seenClaim: incumbent,
+    seenGame: live,
+    clientId: "host-b",
+    now: 5200,
+  });
+  assert.equal(challenger.action, "yield");
+  assert.equal(Room.preferLiveGame(idle, live).phase, "playing");
+});
+
 test("first live host claim wins the room", () => {
   const first = Room.tryClaimHost(null, "host-a", 1000, Room.HOST_TTL_MS);
   const second = Room.tryClaimHost(first.claim, "host-b", 1200, Room.HOST_TTL_MS);
