@@ -4,16 +4,22 @@ This is **Survey Night**, not Family Feud / Family Beach Feud.
 
 This repo is the playable game. Living-room play is **four devices**, one role each, all joined to the **HDMI computer**. Nobody types or shares a code.
 
-## Play night (Windows HDMI computer)
+## Play night (Mac HDMI computer)
 
-No npm required.
+No npm required. The HDMI/TV computer is a MacBook Air (Apple Silicon).
 
-1. Download [`dist/SurveyNight.exe`](dist/SurveyNight.exe).
-2. Plug the computer into the TV with HDMI.
-3. Double-click `SurveyNight.exe`. It starts the local house and opens the TV board.
-4. Send the host and team-login links shown on the TV to the phones (same Wi-Fi).
+1. Download [`dist/SurveyNight.app.zip`](dist/SurveyNight.app.zip).
+2. Unzip it. Plug the Mac into the TV with HDMI.
+3. Double-click **Survey Night**. It starts the local house and opens the TV board.
+4. The first time macOS Gatekeeper blocks it, right-click **Survey Night** and choose **Open**.
+5. Send the host and team-login links shown on the TV to the phones (same Wi-Fi).
 
-That exe is the house. Opening or focusing the TV board starts a **new night** and wipes leftover seats and board so phones rejoin cleanly. Do **not** use github.io or a public MQTT broker for live play.
+That app is the house. Keep it running until the night is over — quitting it stops the house. Opening or focusing the TV board starts a **new night** and wipes leftover seats and board so phones rejoin cleanly. Do **not** use github.io or a public MQTT broker for live play.
+
+Optional extras (not the play path):
+
+- Intel Mac: [`dist/SurveyNight-intel.app.zip`](dist/SurveyNight-intel.app.zip)
+- Windows HDMI computer: [`dist/SurveyNight.exe`](dist/SurveyNight.exe)
 
 ## Developer start
 
@@ -29,7 +35,7 @@ or the same one-liner:
 node scripts/house-server.js
 ```
 
-Or rebuild the Windows exe:
+Or rebuild the Mac host (and optional Windows / Intel extras):
 
 ```bash
 npm run pack

@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
+const { spawnSync } = require("child_process");
 
 const ROOT = path.join(__dirname, "..", "survey-night");
 const FORBIDDEN = /family\s*feud|family\s*beach\s*feud|\.mp3/i;
@@ -75,14 +76,69 @@ test("live play is the HDMI computer, not github.io MQTT", () => {
   const shipped = [sync, tv, readme, pkg, server].join("\n");
   assert.equal(/broker\.emqx|broker\.hivemq|wss:\/\//i.test(shipped), false);
   assert.match(pkg, /"start": "node scripts\/house-server\.js"/);
+  assert.match(pkg, /node22-macos-arm64/);
   assert.match(pkg, /node22-win-x64/);
   assert.match(readme, /npm start/);
+  assert.match(readme, /Play night \(Mac HDMI computer\)/);
+  assert.match(readme, /SurveyNight\.app\.zip/);
+  assert.match(readme, /right-click/);
   assert.match(readme, /SurveyNight\.exe/);
   assert.match(readme, /No npm required/);
   assert.match(readme, /192\.168/);
   assert.match(readme, /HDMI/);
+  const playNight = readme.split("## Developer start")[0];
+  assert.match(playNight, /SurveyNight\.app\.zip/);
+  assert.match(playNight, /Double-click \*\*Survey Night\*\*/);
+  assert.ok(
+    playNight.indexOf("SurveyNight.app.zip") < playNight.indexOf("SurveyNight.exe"),
+    "Mac host must be the documented play path, ahead of the Windows exe"
+  );
+  assert.match(playNight, /Optional extras/);
+  const zipPath = path.join(__dirname, "..", "dist", "SurveyNight.app.zip");
+  assert.equal(fs.existsSync(zipPath), true, "dist/SurveyNight.app.zip must be shipped");
+  const zipStat = fs.statSync(zipPath);
+  assert.ok(zipStat.size > 10 * 1024 * 1024, "Mac host zip must be a real packed app, not a stub");
+  const inspect = spawnSync(
+    "python3",
+    [
+      "-c",
+      [
+        "import sys, zipfile",
+        "z = zipfile.ZipFile(sys.argv[1])",
+        "names = z.namelist()",
+        "print('NAMES', len(names))",
+        "print('HAS_APP', int(any(n.startswith('Survey Night.app/') for n in names)))",
+        "plist = z.read('Survey Night.app/Contents/Info.plist').decode('utf-8')",
+        "print('PLIST', plist.replace('\\n', ' | '))",
+        "exe = 'Survey Night.app/Contents/MacOS/Survey Night'",
+        "info = z.getinfo(exe)",
+        "mode = (info.external_attr >> 16) & 0o777",
+        "data = z.read(exe)",
+        "print('SIZE', len(data))",
+        "print('MAGIC', data[:4].hex())",
+        "print('MODE', oct(mode))",
+        "print('SIGNED', int(bytes.fromhex('fade0cc0') in data))",
+      ].join("\n"),
+      zipPath,
+    ],
+    { encoding: "utf8" }
+  );
+  assert.equal(inspect.status, 0, inspect.stderr || "zip inspect failed");
+  assert.match(inspect.stdout, /HAS_APP 1/);
+  assert.match(inspect.stdout, /CFBundleExecutable/);
+  assert.match(inspect.stdout, /Survey Night/);
+  assert.match(inspect.stdout, /MAGIC cffaedfe|MAGIC feedfacf|MAGIC cafebabe/);
+  assert.match(inspect.stdout, /MODE 0o755/);
+  assert.match(inspect.stdout, /SIGNED 1/);
+  const sizeLine = inspect.stdout.split("\n").find(function (line) {
+    return line.startsWith("SIZE ");
+  });
+  assert.ok(sizeLine);
+  assert.ok(Number(sizeLine.slice(5)) > 10 * 1024 * 1024, "Mach-O inside the app must not be a stub");
+  const intelZip = path.join(__dirname, "..", "dist", "SurveyNight-intel.app.zip");
+  assert.equal(fs.existsSync(intelZip), true, "optional Intel Mac zip may remain");
   const exe = path.join(__dirname, "..", "dist", "SurveyNight.exe");
-  assert.equal(fs.existsSync(exe), true, "dist/SurveyNight.exe must be shipped");
+  assert.equal(fs.existsSync(exe), true, "optional dist/SurveyNight.exe may remain");
   const magic = Buffer.alloc(2);
   const fd = fs.openSync(exe, "r");
   fs.readSync(fd, magic, 0, 2, 0);
