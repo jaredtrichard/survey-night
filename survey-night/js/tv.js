@@ -19,8 +19,7 @@
   const settingsToggle = document.getElementById("settingsToggle");
   const settingsPanel = document.getElementById("settingsPanel");
   const soundOnEl = document.getElementById("soundOn");
-  const soundGate = document.getElementById("soundGate");
-  const soundGateBtn = document.getElementById("soundGateBtn");
+  const app = document.getElementById("app");
 
   const Room = globalThis.SurveyNightRoom;
   const shareUrls = Room.absoluteShareUrls(window.location.href);
@@ -30,23 +29,8 @@
   let settingsOpen = false;
   let liveStatus = "connecting";
 
-  function hideSoundGate() {
-    if (soundGate) soundGate.classList.add("hidden");
-  }
-
-  function showSoundGate() {
-    if (soundGate && settings.soundOn && !SurveyNightSfx.isUnlocked()) {
-      soundGate.classList.remove("hidden");
-    } else {
-      hideSoundGate();
-    }
-  }
-
   function enableTvSound() {
-    SurveyNightSfx.unlock().then(function () {
-      if (SurveyNightSfx.isUnlocked()) hideSoundGate();
-      else showSoundGate();
-    });
+    SurveyNightSfx.unlock();
   }
 
   function phaseLabel(state) {
@@ -190,9 +174,7 @@
   }
 
   function renderLive() {
-    const sound = SurveyNightSfx.isUnlocked() ? "sound on" : "tap for sound";
-    liveLine.textContent =
-      liveStatus + (settings.soundOn ? " · " + sound : " · muted");
+    liveLine.textContent = liveStatus + (settings.soundOn ? "" : " · muted");
   }
 
   function fillShareButtons() {
@@ -269,8 +251,7 @@
     if (state.version !== lastVersion) {
       const type = state.lastEvent && state.lastEvent.type;
       if (type && settings.soundOn) {
-        const heard = SurveyNightSfx.playForEvent(type);
-        if (!heard && SurveyNightSfx.toneForEvent(type)) showSoundGate();
+        SurveyNightSfx.playForEvent(type);
       }
       lastVersion = state.version;
     }
@@ -279,8 +260,6 @@
   function renderSettings() {
     settingsPanel.classList.toggle("hidden", !settingsOpen);
     soundOnEl.checked = !!settings.soundOn;
-    if (!settings.soundOn) hideSoundGate();
-    else showSoundGate();
     renderLive();
   }
 
@@ -301,14 +280,7 @@
     renderSettings();
   });
 
-  if (soundGateBtn) {
-    soundGateBtn.addEventListener("click", function () {
-      enableTvSound();
-    });
-  }
-
-  SurveyNightSfx.attachGestureUnlock(document);
-  document.addEventListener("pointerdown", enableTvSound, true);
+  if (app) SurveyNightSfx.attachGestureUnlock(app);
 
   window.addEventListener("keydown", function (event) {
     enableTvSound();

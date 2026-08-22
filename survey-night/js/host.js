@@ -197,7 +197,7 @@
       '<button class="ghost" type="button" data-act="TOGGLE_CONFIRM_RESET">' +
       (settings.confirmReset ? "On" : "Off") +
       "</button></div>" +
-      '<p class="keys">TV sound is the room speaker. Tap the TV board once so it can play. This host stays silent. Confirm reset is on by default.</p>' +
+      '<p class="keys">TV sound is the room speaker and is on by default. This host stays silent. Confirm reset is on by default.</p>' +
       "</div>"
     );
   }

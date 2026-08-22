@@ -12,7 +12,7 @@ Open the hub. Open TV on the computer, host on a phone, team login on two phones
 
 Then:
 
-1. **TV board** on the computer (HDMI if you want) — [`survey-night/tv.html`](survey-night/tv.html). That screen shows large shareable **host** and **team-login** links to send to the phones. Tap **Tap to enable TV sound** once — that gesture unlocks Web Audio so reveal dings and strike buzzes play from the TV. Host and team phones stay silent.
+1. **TV board** on the computer (HDMI if you want) — [`survey-night/tv.html`](survey-night/tv.html). That screen shows large shareable **host** and **team-login** links to send to the phones. Sound is on by default and only adjustable in Settings. A normal click on the board (or Settings) unlocks the TV speaker. Host and team phones stay silent.
 2. **Host** on a phone — open the host URL from the TV. Start the seeded game (or draw from the bank).
 3. **Team login** on two phones — open the one team-login URL from the TV. First phone is team 1, second is team 2. Each team types its name on that phone. Name and buzzer stay on that device.
 
@@ -30,7 +30,7 @@ Keyboard buzzers on the TV (or host) also work: **left Control or left Shift** b
 
 ## Settings
 
-- TV sound on/off (TV is the room speaker)
+- TV sound on/off (on by default; TV is the room speaker)
 - New game / reset asks for confirmation first (on by default)
 
 ## One host

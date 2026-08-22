@@ -65,3 +65,17 @@ test("join UI has one team login and no room codes or family-side links", () => 
   assert.match(tvJs, /absoluteShareUrls/);
   assert.ok(!fs.existsSync(path.join(ROOT, "js/hub.js")));
 });
+
+test("TV has no tap-to-enable sound overlay, banner, or copy", () => {
+  const tvHtml = fs.readFileSync(path.join(ROOT, "tv.html"), "utf8");
+  const tvJs = fs.readFileSync(path.join(ROOT, "js/tv.js"), "utf8");
+  const tvCss = fs.readFileSync(path.join(ROOT, "css/app.css"), "utf8");
+  const hub = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const host = fs.readFileSync(path.join(ROOT, "js/host.js"), "utf8");
+  const shipped = [tvHtml, tvJs, tvCss, hub, host].join("\n");
+  assert.equal(/sound-gate|soundGate|soundGateBtn/i.test(shipped), false);
+  assert.equal(/tap to enable|tap for sound|tap the board once|tap once so/i.test(shipped), false);
+  assert.match(tvHtml, /Sound is on by default/);
+  assert.match(tvJs, /attachGestureUnlock/);
+  assert.match(tvJs, /enableTvSound/);
+});
