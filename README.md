@@ -24,7 +24,7 @@ That process is the house. It serves the pages and holds the live board and seat
 - Host phone: `http://192.168.x.x:8787/host.html`
 - Team login: `http://192.168.x.x:8787/buzzer.html`
 
-Open the TV URL on that computer (HDMI if you want). Send the other two links to the phones. Phones must be on the same Wi-Fi. Do **not** use github.io or a public MQTT broker for live play.
+Open the TV URL on that computer (HDMI if you want). Opening or focusing that TV board starts a **new night** and wipes leftover seats and board so phones rejoin cleanly. Send the other two links to the phones. Phones must be on the same Wi-Fi. Do **not** use github.io or a public MQTT broker for live play.
 
 Optional port: `PORT=8787 npm start`.
 
@@ -34,8 +34,8 @@ Open the hub. Open TV on the computer, host on a phone, team login on two phones
 
 Then:
 
-1. **TV board** on the HDMI computer — [`survey-night/tv.html`](survey-night/tv.html). That screen shows large shareable **host** and **team-login** LAN links. Sound is on by default and only adjustable in Settings. A normal click on the board (or Settings) unlocks the TV speaker. Host and team phones stay silent.
-2. **Host** on a phone — open the host URL from the TV. Start the seeded game (or draw from the bank). If this phone reloads mid-round, it adopts the live house board instead of wiping back to the start screen.
+1. **TV board** on the HDMI computer — [`survey-night/tv.html`](survey-night/tv.html). The HDMI/TV computer is the house. Opening or focusing this board starts a new night, not a resume of leftover state. It shows large shareable **host** and **team-login** LAN links. Sound is on by default and only adjustable in Settings. A normal click on the board (or Settings) unlocks the TV speaker. Host and team phones stay silent.
+2. **Host** on a phone — open the host URL from the TV. Start the seeded game (or draw from the bank). If this phone reloads mid-round, it adopts **this night's** live house board, not last night's leftovers after a TV restart.
 3. **Team login** on two phones — open the one team-login URL from the TV. First phone is team 1, second is team 2. Each team types its name on that phone. Name and buzzer stay on that device. A fresh night can always sit two phones; stale or expired seats are reclaimed.
 
 The repo-root page redirects to the hub. The hub is [`survey-night/index.html`](survey-night/index.html).

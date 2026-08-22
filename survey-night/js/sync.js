@@ -17,6 +17,7 @@
       action: "/house/action",
       state: "/house/state",
       snapshot: "/house/snapshot",
+      newNight: "/house/new-night",
       lan: "/lan.json",
     };
   }
@@ -192,6 +193,7 @@
           settings: extra.settings || null,
           hostClaim: extra.hostClaim || null,
           seats: extra.seats || null,
+          nightId: extra.nightId || 0,
         });
       },
       publishAction(action) {

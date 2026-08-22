@@ -79,6 +79,9 @@ test("live play is the HDMI computer, not github.io MQTT", () => {
   assert.match(readme, /192\.168/);
   assert.match(readme, /HDMI/);
   assert.match(tv, /\/lan\.json/);
+  assert.match(tv, /\/house\/new-night/);
+  assert.match(tv, /startNewNight/);
+  assert.match(tv, /pageshow/);
   assert.match(sync, /\/house\/events/);
   assert.ok(!fs.existsSync(path.join(ROOT, "js/mqtt-lite.js")));
 });

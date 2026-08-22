@@ -28,6 +28,9 @@
   let settings = SurveyNightSettings.defaults();
   let settingsOpen = false;
   let liveStatus = "connecting";
+  let nightId = 0;
+  let lastNewNight = 0;
+  let openedFresh = false;
 
   function enableTvSound() {
     SurveyNightSfx.unlock();
@@ -331,21 +334,76 @@
     });
   }
 
+  function applyHouseState(envelope, source) {
+    if (!envelope) return;
+    const incomingNight = envelope.nightId || 0;
+    if (incomingNight && nightId && incomingNight < nightId) return;
+    if (incomingNight) nightId = incomingNight;
+    if (!openedFresh) {
+      const clean =
+        !Room.isLiveGame(envelope.game) &&
+        !(envelope.seats && (envelope.seats.left || envelope.seats.right));
+      if (!clean) {
+        render(SurveyNight.createInitialState());
+        return;
+      }
+      openedFresh = true;
+      lastVersion = -1;
+    }
+    if (envelope.settings) settings = SurveyNightSettings.normalize(envelope.settings);
+    renderSettings();
+    if (source === "house" || source === "restore") {
+      if (envelope.game && typeof envelope.game.version === "number") {
+        if (lastVersion < 0) lastVersion = envelope.game.version;
+      }
+    }
+    render(envelope.game || SurveyNight.createInitialState());
+  }
+
+  function startNewNight() {
+    const now = Date.now();
+    if (now - lastNewNight < 1000) return;
+    lastNewNight = now;
+    openedFresh = false;
+    function useSnapshot(data) {
+      if (!data || !data.snapshot) return;
+      openedFresh = true;
+      lastVersion = -1;
+      applyHouseState(data.snapshot, "house");
+    }
+    if (typeof fetch === "function") {
+      fetch("/house/new-night", { method: "POST", cache: "no-store" })
+        .then(function (res) {
+          return res.ok ? res.json() : null;
+        })
+        .then(useSnapshot)
+        .catch(function () {
+          if (net) net.publishAction({ type: "NEW_NIGHT" });
+        });
+      return;
+    }
+    if (net) net.publishAction({ type: "NEW_NIGHT" });
+  }
+
   net = SurveyNightSync.createRoomSync({
     role: "tv",
     onStatus: function (status) {
       liveStatus = status;
       renderLive();
+      if (status === "live") startNewNight();
     },
     onState: function (envelope, source) {
-      if (envelope.settings) settings = SurveyNightSettings.normalize(envelope.settings);
-      renderSettings();
-      if (source === "house" || source === "restore") {
-        if (envelope.game && typeof envelope.game.version === "number") {
-          if (lastVersion < 0) lastVersion = envelope.game.version;
-        }
-      }
-      render(envelope.game);
+      applyHouseState(envelope, source);
     },
   });
+
+  startNewNight();
+  window.addEventListener("pageshow", startNewNight);
+  window.addEventListener("focus", startNewNight);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") startNewNight();
+  });
+  if (app) {
+    app.addEventListener("pointerdown", startNewNight);
+  }
 })();

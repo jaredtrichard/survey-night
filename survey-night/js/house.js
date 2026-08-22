@@ -20,6 +20,7 @@
     let seats = Room.normalizeSeats(start.seats);
     let hostClaim = start.hostClaim || null;
     let settings = start.settings || null;
+    let nightId = typeof start.nightId === "number" && start.nightId > 0 ? start.nightId : 1;
 
     function at(now) {
       return typeof now === "number" ? now : Date.now();
@@ -41,7 +42,16 @@
         settings: settings,
         hostClaim: hostClaim,
         seats: seats,
+        nightId: nightId,
       });
+    }
+
+    function newNight(now) {
+      nightId += 1;
+      game = null;
+      seats = Room.emptySeats();
+      hostClaim = null;
+      return snapshot(now);
     }
 
     function seatAuth() {
@@ -64,6 +74,9 @@
       const t = at(now);
       const allowed = Room.authorizeEnvelope(envelope, seatAuth(), t, Room.HOST_TTL_MS);
       if (!allowed.ok) return { ok: false, reason: allowed.reason };
+      if (envelope.action && envelope.action.type === "NEW_NIGHT") {
+        return { ok: true, snapshot: newNight(t), newNight: true };
+      }
       if (envelope.action && envelope.action.type === "CLAIM_SEAT") {
         const prefer = envelope.action.payload && envelope.action.payload.prefer;
         const assigned = claimSeat(envelope.clientId, prefer, t);
@@ -77,6 +90,9 @@
       const t = at(now);
       const incoming = envelope && envelope.game;
       if (!incoming) return { accepted: false, reason: "Missing game.", snapshot: snapshot(t) };
+      if (envelope.nightId !== nightId) {
+        return { accepted: false, reason: "Stale night.", snapshot: snapshot(t) };
+      }
 
       const claim = envelope.hostClaim;
       if (!claim || !claim.id || claim.id !== envelope.clientId) {
@@ -122,6 +138,10 @@
       claimSeat,
       applyAction,
       acceptHostPublish,
+      newNight,
+      nightId() {
+        return nightId;
+      },
     };
   }
 

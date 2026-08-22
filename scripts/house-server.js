@@ -138,6 +138,13 @@ function createHouseServer(options) {
       return;
     }
 
+    if (pathname === "/house/new-night" && req.method === "POST") {
+      const snap = house.newNight();
+      broadcast(snap);
+      sendJson(res, 200, { ok: true, snapshot: snap });
+      return;
+    }
+
     if (pathname === "/house/snapshot") {
       sendJson(res, 200, house.snapshot());
       return;

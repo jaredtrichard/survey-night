@@ -15,6 +15,7 @@
   let nameTimer = null;
   let lastPaint = "";
   let claimTimer = null;
+  let nightId = 0;
 
   function readStore(key) {
     try {
@@ -43,7 +44,7 @@
   }
 
   const clientId = getClientId();
-  const preferredSeat = readStore(TEAM_SEAT_KEY);
+  let preferredSeat = readStore(TEAM_SEAT_KEY);
   nameDraft = readStore(TEAM_NAME_KEY);
 
   function esc(text) {
@@ -171,6 +172,21 @@
     });
   }
 
+  function beginNight(envelope) {
+    const incomingNight = envelope && envelope.nightId;
+    if (!incomingNight || incomingNight === nightId) return false;
+    const firstJoin = !nightId;
+    nightId = incomingNight;
+    if (firstJoin) return false;
+    team = null;
+    preferredSeat = "";
+    writeStore(TEAM_SEAT_KEY, "");
+    seats = Room.emptySeats();
+    state = SurveyNight.createInitialState();
+    claimSeat();
+    return true;
+  }
+
   function adoptSeat(nextSeats) {
     seats = Room.reclaimSeats(nextSeats, Date.now(), Room.HOST_TTL_MS);
     const now = Date.now();
@@ -213,6 +229,7 @@
       render();
     },
     onState: function (envelope) {
+      beginNight(envelope);
       if (envelope.seats) adoptSeat(envelope.seats);
       if (envelope.game) {
         state = envelope.game;
