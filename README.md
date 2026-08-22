@@ -2,9 +2,31 @@
 
 This is **Survey Night**, not Family Feud / Family Beach Feud.
 
-This repo is the playable game. GitHub Pages: https://jaredtrichard.github.io/survey-night/
+This repo is the playable game. Living-room play is **four devices**, one role each, all joined to the **HDMI computer**. Nobody types or shares a code.
 
-Living-room play is **four devices**, one role each, all in the same house. Nobody types or shares a code.
+## Start the house on the HDMI computer
+
+On the computer plugged into the TV, from this repo:
+
+```bash
+npm start
+```
+
+or the same one-liner:
+
+```bash
+node scripts/house-server.js
+```
+
+That process is the house. It serves the pages and holds the live board and seats. It prints LAN URLs like:
+
+- TV board: `http://192.168.x.x:8787/tv.html`
+- Host phone: `http://192.168.x.x:8787/host.html`
+- Team login: `http://192.168.x.x:8787/buzzer.html`
+
+Open the TV URL on that computer (HDMI if you want). Send the other two links to the phones. Phones must be on the same Wi-Fi. Do **not** use github.io or a public MQTT broker for live play.
+
+Optional port: `PORT=8787 npm start`.
 
 ## Open the four views
 
@@ -12,19 +34,13 @@ Open the hub. Open TV on the computer, host on a phone, team login on two phones
 
 Then:
 
-1. **TV board** on the computer (HDMI if you want) — [`survey-night/tv.html`](survey-night/tv.html). That screen shows large shareable **host** and **team-login** links to send to the phones. Sound is on by default and only adjustable in Settings. A normal click on the board (or Settings) unlocks the TV speaker. Host and team phones stay silent.
-2. **Host** on a phone — open the host URL from the TV. Start the seeded game (or draw from the bank).
-3. **Team login** on two phones — open the one team-login URL from the TV. First phone is team 1, second is team 2. Each team types its name on that phone. Name and buzzer stay on that device.
-
-On the published site those are:
-
-- https://jaredtrichard.github.io/survey-night/survey-night/tv.html
-- https://jaredtrichard.github.io/survey-night/survey-night/host.html
-- https://jaredtrichard.github.io/survey-night/survey-night/buzzer.html
+1. **TV board** on the HDMI computer — [`survey-night/tv.html`](survey-night/tv.html). That screen shows large shareable **host** and **team-login** LAN links. Sound is on by default and only adjustable in Settings. A normal click on the board (or Settings) unlocks the TV speaker. Host and team phones stay silent.
+2. **Host** on a phone — open the host URL from the TV. Start the seeded game (or draw from the bank). If this phone reloads mid-round, it adopts the live house board instead of wiping back to the start screen.
+3. **Team login** on two phones — open the one team-login URL from the TV. First phone is team 1, second is team 2. Each team types its name on that phone. Name and buzzer stay on that device. A fresh night can always sit two phones; stale or expired seats are reclaimed.
 
 The repo-root page redirects to the hub. The hub is [`survey-night/index.html`](survey-night/index.html).
 
-TV, host, and both team phones join this house automatically. Devices stay in sync (scores, reveals, strikes, face-off winner, fast money, team names). The host is the authority. A public MQTT WebSocket relay carries the house; nobody has to run a local server.
+TV, host, and both team phones join this house automatically. Devices stay in sync (scores, reveals, strikes, face-off winner, fast money, team names). The HDMI computer is the authority.
 
 Keyboard buzzers on the TV (or host) also work: **left Control or left Shift** buzzes team 1; **right Control or right Shift** buzzes team 2.
 
