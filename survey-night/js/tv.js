@@ -1,7 +1,6 @@
 (function () {
   "use strict";
 
-  const Room = globalThis.SurveyNightRoom;
   const leftName = document.getElementById("leftName");
   const rightName = document.getElementById("rightName");
   const leftScore = document.getElementById("leftScore");
@@ -14,28 +13,22 @@
   const strikesEl = document.getElementById("strikes");
   const statusEl = document.getElementById("status");
   const liveLine = document.getElementById("liveLine");
+  const tvShare = document.getElementById("tvShare");
+  const shareHost = document.getElementById("shareHost");
+  const shareTeam = document.getElementById("shareTeam");
   const settingsToggle = document.getElementById("settingsToggle");
   const settingsPanel = document.getElementById("settingsPanel");
   const soundOnEl = document.getElementById("soundOn");
   const soundGate = document.getElementById("soundGate");
   const soundGateBtn = document.getElementById("soundGateBtn");
 
-  const join = Room.parseJoin(window.location.search);
-  let room = join.room;
+  const Room = globalThis.SurveyNightRoom;
+  const shareUrls = Room.absoluteShareUrls(window.location.href);
   let net = null;
   let lastVersion = -1;
   let settings = SurveyNightSettings.defaults();
   let settingsOpen = false;
   let liveStatus = "connecting";
-
-  function needRoom() {
-    if (Room.isValidRoomCode(room)) return false;
-    question.textContent = "This TV needs a room code from the hub.";
-    statusEl.textContent = "Open the Survey Night hub, then use the TV board link.";
-    liveLine.textContent = "No room";
-    hideSoundGate();
-    return true;
-  }
 
   function hideSoundGate() {
     if (soundGate) soundGate.classList.add("hidden");
@@ -199,7 +192,39 @@
   function renderLive() {
     const sound = SurveyNightSfx.isUnlocked() ? "sound on" : "tap for sound";
     liveLine.textContent =
-      "Room " + (room || "—") + " · " + liveStatus + (settings.soundOn ? " · " + sound : " · muted");
+      liveStatus + (settings.soundOn ? " · " + sound : " · muted");
+  }
+
+  function fillShareButtons() {
+    if (shareHost) {
+      shareHost.textContent = shareUrls.host;
+      shareHost.setAttribute("aria-label", "Copy host link");
+    }
+    if (shareTeam) {
+      shareTeam.textContent = shareUrls.team;
+      shareTeam.setAttribute("aria-label", "Copy team login link");
+    }
+  }
+
+  function renderShare(state) {
+    if (!tvShare) return;
+    const idle = !state || state.phase === "idle";
+    tvShare.classList.toggle("compact", !idle);
+  }
+
+  function copyShare(button, url) {
+    if (!button || !url) return;
+    function mark() {
+      button.classList.add("copied");
+      setTimeout(function () {
+        button.classList.remove("copied");
+      }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(mark).catch(mark);
+      return;
+    }
+    mark();
   }
 
   function render(state) {
@@ -218,7 +243,9 @@
       const q = state.fastMoneyQuestions[fm ? fm.qIndex : 0];
       question.textContent = q ? q.prompt : "Fast money";
     } else {
-      question.textContent = round ? round.prompt : "Open the host phone to start. Family phones set the names.";
+      question.textContent = round
+        ? round.prompt
+        : "Send the host and team-login links from this TV to the phones.";
     }
 
     if (state.phase === "fast_money" || state.phase === "game_over") {
@@ -236,6 +263,7 @@
           .join("")
       : "";
     statusEl.textContent = statusText(state);
+    renderShare(state);
     renderLive();
 
     if (state.version !== lastVersion) {
@@ -290,12 +318,22 @@
     buzzTeam(team);
   });
 
-  if (needRoom()) return;
+  liveLine.textContent = "connecting";
+  fillShareButtons();
+  renderShare(null);
 
-  liveLine.textContent = "Room " + room + " · connecting";
+  if (shareHost) {
+    shareHost.addEventListener("click", function () {
+      copyShare(shareHost, shareUrls.host);
+    });
+  }
+  if (shareTeam) {
+    shareTeam.addEventListener("click", function () {
+      copyShare(shareTeam, shareUrls.team);
+    });
+  }
 
   net = SurveyNightSync.createRoomSync({
-    room: room,
     role: "tv",
     onStatus: function (status) {
       liveStatus = status;

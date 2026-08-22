@@ -38,3 +38,30 @@ test("shipped game directory contains no audio files", () => {
   const audio = walk(ROOT).filter((f) => /\.(mp3|wav|ogg|m4a)$/i.test(f));
   assert.deepEqual(audio, []);
 });
+
+test("join UI has one team login and no room codes or family-side links", () => {
+  const hub = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const host = fs.readFileSync(path.join(ROOT, "js/host.js"), "utf8");
+  const tv = fs.readFileSync(path.join(ROOT, "js/tv.js"), "utf8");
+  const buzzer = fs.readFileSync(path.join(ROOT, "js/buzzer.js"), "utf8");
+  const readme = fs.readFileSync(path.join(__dirname, "..", "README.md"), "utf8");
+  const ui = [hub, host, tv, buzzer, readme].join("\n");
+  assert.equal(/room code/i.test(ui), false);
+  assert.equal(/left family|right family/i.test(ui), false);
+  assert.equal(/team=left|team=right|\?room=/i.test(ui), false);
+  assert.match(hub, /team login/i);
+  assert.equal((hub.match(/buzzer\.html/g) || []).length, 1);
+  assert.match(hub, /open the hub/i);
+  assert.match(hub, /tv on the computer/i);
+  assert.match(hub, /host on a phone/i);
+  assert.match(hub, /team login on two phones/i);
+  assert.match(hub, /host and team-login links/i);
+  const tvHtml = fs.readFileSync(path.join(ROOT, "tv.html"), "utf8");
+  const tvJs = fs.readFileSync(path.join(ROOT, "js/tv.js"), "utf8");
+  assert.match(tvHtml, /shareHost/);
+  assert.match(tvHtml, /shareTeam/);
+  assert.match(tvHtml, /Team login/);
+  assert.equal(/left family|right family|team=left|team=right/i.test(tvHtml + tvJs), false);
+  assert.match(tvJs, /absoluteShareUrls/);
+  assert.ok(!fs.existsSync(path.join(ROOT, "js/hub.js")));
+});

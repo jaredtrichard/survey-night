@@ -64,34 +64,10 @@ a { color: var(--gold); }
   .cards { grid-template-columns: 1fr 1fr; }
 }
 
-@media (min-width: 960px) {
-  .cards-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+@media (min-width: 720px) {
+  .cards-3 { grid-template-columns: 1fr 1fr 1fr; }
 }
 
-.room-form {
-  margin: 0 0 22px;
-}
-
-.room-form label {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--muted);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-size: 13px;
-}
-
-.room-row {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 8px;
-}
-
-@media (max-width: 640px) {
-  .room-row { grid-template-columns: 1fr; }
-}
-
-.room-form input,
 .buzzer input {
   width: 100%;
   padding: 12px;
@@ -99,9 +75,7 @@ a { color: var(--gold); }
   border: 1px solid var(--line);
   background: #0e1530;
   color: var(--ink);
-  font-size: 20px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 18px;
 }
 
 .live-line {
@@ -109,6 +83,96 @@ a { color: var(--gold); }
   color: var(--muted);
   font-size: 13px;
   letter-spacing: 0.04em;
+}
+
+.tv-share {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px 20px 20px;
+  box-shadow: var(--shadow);
+}
+
+.tv-share-lead {
+  margin: 0 0 14px;
+  color: var(--gold-2);
+  font-size: clamp(18px, 2.4vw, 28px);
+  font-weight: 650;
+}
+
+.tv-share-grid {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 900px) {
+  .tv-share-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.tv-share-label {
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: clamp(14px, 1.6vw, 18px);
+  margin-bottom: 8px;
+}
+
+.tv-share-url {
+  display: block;
+  width: 100%;
+  text-align: left;
+  word-break: break-all;
+  background: #0e1530;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: clamp(22px, 3.2vw, 40px);
+  line-height: 1.25;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+
+.tv-share-url.copied {
+  outline: 3px solid var(--accent);
+}
+
+.tv-share-url.copied::after {
+  content: " Copied";
+  color: var(--accent);
+  font-size: 0.7em;
+}
+
+.tv-share-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: clamp(15px, 1.8vw, 20px);
+  line-height: 1.4;
+}
+
+.tv-share.compact {
+  padding: 10px 14px 12px;
+}
+
+.tv-share.compact .tv-share-lead {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+.tv-share.compact .tv-share-url {
+  font-size: clamp(16px, 2vw, 24px);
+  padding: 10px 12px;
+}
+
+.tv-share.compact .tv-share-note {
+  font-size: 14px;
+}
+
+.name-form label {
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .room-card {
@@ -236,7 +300,7 @@ a { color: var(--gold); }
   min-height: 100dvh;
   padding: 18px 22px 28px;
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto auto;
   gap: 16px;
 }
 

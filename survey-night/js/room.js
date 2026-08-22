@@ -1,5 +1,6 @@
 /**
- * Room codes, join URLs, and who may send which live actions.
+ * One house for Survey Night. TV, host, and team phones join the same
+ * default game. A fixed backend topic is never shown as a room code.
  */
 (function (root, factory) {
   const api = factory();
@@ -10,79 +11,76 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4,6}$/;
-  const ROLES = ["host", "tv", "left", "right"];
+  const HOUSE = "house";
+  const ROLES = ["host", "tv", "team", "left", "right"];
+  const TEAMS = ["left", "right"];
   const TOPIC_ROOT = "survey-night/jaredtrichard/v1";
   const HOST_TTL_MS = 8000;
   const HOST_CLAIM_WAIT_MS = 2000;
   const ENVELOPE_VERSION = 1;
 
-  function normalizeRoomCode(raw) {
-    return String(raw || "")
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, "")
-      .replace(/[I1]/g, "L")
-      .replace(/[O0]/g, "");
-  }
-
-  function isValidRoomCode(code) {
-    return CODE_RE.test(String(code || ""));
-  }
-
-  function randomRoomCode(rng) {
-    const roll = typeof rng === "function" ? rng : Math.random;
-    let out = "";
-    for (let i = 0; i < 4; i++) {
-      out += ALPHABET[Math.floor(roll() * ALPHABET.length)];
-    }
-    return out;
+  function isHouse(room) {
+    return String(room || "").toLowerCase() === HOUSE;
   }
 
   function parseJoin(search) {
     const q = new URLSearchParams(typeof search === "string" ? search : "");
-    const room = normalizeRoomCode(q.get("room"));
-    const teamRaw = String(q.get("team") || "").toLowerCase();
     const roleRaw = String(q.get("role") || q.get("view") || "").toLowerCase();
-    let team = null;
-    if (teamRaw === "left" || teamRaw === "right") team = teamRaw;
-    let role = ROLES.includes(roleRaw) ? roleRaw : "";
-    if (!role && team) role = team;
+    const role = ROLES.includes(roleRaw) ? roleRaw : "";
     return {
-      room: isValidRoomCode(room) ? room : "",
+      room: HOUSE,
       role: role || "",
-      team,
+      team: null,
     };
   }
 
-  function joinSearch(room, extras) {
-    const code = normalizeRoomCode(room);
-    const q = new URLSearchParams();
-    if (isValidRoomCode(code)) q.set("room", code);
-    const extra = extras || {};
-    if (extra.role) q.set("role", extra.role);
-    if (extra.team) q.set("team", extra.team);
-    const text = q.toString();
-    return text ? "?" + text : "";
+  function joinPath(page) {
+    return String(page || "");
   }
 
-  function joinPath(page, room, extras) {
-    return page + joinSearch(room, extras);
-  }
-
-  function topics(room) {
-    const code = normalizeRoomCode(room);
-    const base = TOPIC_ROOT + "/" + code;
+  function sharePages() {
     return {
-      state: base + "/state",
-      action: base + "/action",
+      host: joinPath("host.html"),
+      team: joinPath("buzzer.html"),
     };
+  }
+
+  function absoluteShareUrls(baseHref) {
+    const pages = sharePages();
+    function abs(page) {
+      try {
+        return new URL(page, baseHref).href;
+      } catch (err) {
+        return page;
+      }
+    }
+    return {
+      host: abs(pages.host),
+      team: abs(pages.team),
+    };
+  }
+
+  function topics() {
+    return {
+      state: TOPIC_ROOT + "/" + HOUSE + "/state",
+      action: TOPIC_ROOT + "/" + HOUSE + "/action",
+    };
+  }
+
+  function teamLabel(team) {
+    return team === "right" ? "Team 2" : "Team 1";
   }
 
   function authorizeAction(role, action) {
     const type = action && action.type;
     if (!type) return { ok: false, reason: "Missing action." };
     if (role === "host") return { ok: true };
+
+    if (type === "CLAIM_SEAT") {
+      return role === "team" || role === "left" || role === "right"
+        ? { ok: true }
+        : { ok: false, reason: "Only a team phone can claim a seat." };
+    }
 
     if (type === "BUZZ") {
       const team = action.payload && action.payload.team;
@@ -91,14 +89,10 @@
       }
       if (role === "tv") return { ok: true };
       if (role === "left") {
-        return team === "left"
-          ? { ok: true }
-          : { ok: false, reason: "Left phone buzzes the left family." };
+        return team === "left" ? { ok: true } : { ok: false, reason: "This phone buzzes team 1." };
       }
       if (role === "right") {
-        return team === "right"
-          ? { ok: true }
-          : { ok: false, reason: "Right phone buzzes the right family." };
+        return team === "right" ? { ok: true } : { ok: false, reason: "This phone buzzes team 2." };
       }
       return { ok: false, reason: "Cannot buzz." };
     }
@@ -107,21 +101,17 @@
       const payload = (action && action.payload) || {};
       if (role === "left") {
         if (payload.rightName) {
-          return { ok: false, reason: "Left phone can only name the left family." };
+          return { ok: false, reason: "This phone can only name team 1." };
         }
-        return payload.leftName
-          ? { ok: true }
-          : { ok: false, reason: "Missing left family name." };
+        return payload.leftName ? { ok: true } : { ok: false, reason: "Missing team 1 name." };
       }
       if (role === "right") {
         if (payload.leftName) {
-          return { ok: false, reason: "Right phone can only name the right family." };
+          return { ok: false, reason: "This phone can only name team 2." };
         }
-        return payload.rightName
-          ? { ok: true }
-          : { ok: false, reason: "Missing right family name." };
+        return payload.rightName ? { ok: true } : { ok: false, reason: "Missing team 2 name." };
       }
-      return { ok: false, reason: "Only a family phone or the host can rename." };
+      return { ok: false, reason: "Only a team phone or the host can rename." };
     }
 
     return { ok: false, reason: "Only the host can do that." };
@@ -139,6 +129,15 @@
     return seats;
   }
 
+  function isExpiredClaim(claim, now, ttl) {
+    if (!claim || !claim.id || typeof claim.at !== "number") return true;
+    return now - claim.at > (ttl == null ? HOST_TTL_MS : ttl);
+  }
+
+  function liveSeat(seat, now, ttl) {
+    return !!(seat && seat.id && !isExpiredClaim(seat, now, ttl));
+  }
+
   function bindSeat(seats, role, clientId, now, ttl) {
     const next = normalizeSeats(seats);
     if ((role !== "left" && role !== "right") || !clientId) return next;
@@ -152,6 +151,50 @@
       since: current && current.id === clientId ? current.since || current.at || now : now,
     };
     return next;
+  }
+
+  function seatForClient(seats, clientId, now, ttl) {
+    if (!clientId) return null;
+    const next = normalizeSeats(seats);
+    if (liveSeat(next.left, now, ttl) && next.left.id === clientId) return "left";
+    if (liveSeat(next.right, now, ttl) && next.right.id === clientId) return "right";
+    return null;
+  }
+
+  function isOpenSeat(seat, clientId, now, ttl) {
+    if (!seat || !seat.id) return true;
+    if (seat.id === clientId) return true;
+    return isExpiredClaim(seat, now, ttl);
+  }
+
+  function assignSeat(seats, clientId, now, ttl, prefer) {
+    const next = normalizeSeats(seats);
+    if (!clientId) return { seats: next, team: null, reason: "Missing client." };
+
+    const already = seatForClient(next, clientId, now, ttl);
+    if (already) {
+      return { seats: bindSeat(next, already, clientId, now, ttl), team: already };
+    }
+
+    const wanted = prefer === "left" || prefer === "right" ? prefer : null;
+    if (wanted && isOpenSeat(next[wanted], clientId, now, ttl)) {
+      return { seats: bindSeat(next, wanted, clientId, now, ttl), team: wanted };
+    }
+
+    if (isOpenSeat(next.left, clientId, now, ttl)) {
+      return { seats: bindSeat(next, "left", clientId, now, ttl), team: "left" };
+    }
+    if (isOpenSeat(next.right, clientId, now, ttl)) {
+      return { seats: bindSeat(next, "right", clientId, now, ttl), team: "right" };
+    }
+    return { seats: next, team: null, reason: "Both teams are already seated." };
+  }
+
+  function seatedRole(envelope, seats, now, ttl) {
+    const role = envelope && envelope.role;
+    if (role === "left" || role === "right") return role;
+    if (role === "team") return seatForClient(seats, envelope.clientId, now, ttl);
+    return role || "";
   }
 
   function authorizeEnvelope(envelope, seats, now, ttl) {
@@ -173,12 +216,23 @@
       return authorizeAction("host", envelope.action);
     }
 
-    if (role === "left" || role === "right") {
-      const seat = normalizeSeats(roomSeats)[role];
-      if (seat && !isExpiredClaim(seat, now, ttl) && seat.id !== clientId) {
-        return { ok: false, reason: "That family phone is already claimed." };
+    if (role === "team" || role === "left" || role === "right") {
+      if (envelope.action.type === "CLAIM_SEAT") {
+        return authorizeAction("team", envelope.action);
       }
-      return authorizeAction(role, envelope.action);
+      const team = seatedRole(envelope, roomSeats, now, ttl);
+      if (team !== "left" && team !== "right") {
+        return { ok: false, reason: "This phone is not seated." };
+      }
+      if (role === "left" || role === "right") {
+        const seat = normalizeSeats(roomSeats)[role];
+        if (seat && !isExpiredClaim(seat, now, ttl) && seat.id !== clientId) {
+          return { ok: false, reason: "That team phone is already claimed." };
+        }
+      } else if (seatForClient(roomSeats, clientId, now, ttl) !== team) {
+        return { ok: false, reason: "This phone is not seated." };
+      }
+      return authorizeAction(team, envelope.action);
     }
 
     if (role === "tv") return authorizeAction("tv", envelope.action);
@@ -230,11 +284,6 @@
     return { action: "wait" };
   }
 
-  function isExpiredClaim(claim, now, ttl) {
-    if (!claim || !claim.id || typeof claim.at !== "number") return true;
-    return now - claim.at > (ttl == null ? HOST_TTL_MS : ttl);
-  }
-
   function tryClaimHost(existing, clientId, now, ttl) {
     if (!clientId) return { claimed: false, claim: existing || null };
     if (existing && existing.id === clientId && !isExpiredClaim(existing, now, ttl)) {
@@ -265,7 +314,7 @@
     return {
       v: ENVELOPE_VERSION,
       kind: src.kind,
-      room: normalizeRoomCode(src.room),
+      room: HOUSE,
       role: src.role || "",
       clientId: src.clientId || "",
       at: typeof src.at === "number" ? src.at : Date.now(),
@@ -288,33 +337,36 @@
     }
     if (!data || data.v !== ENVELOPE_VERSION) return null;
     if (data.kind !== "state" && data.kind !== "action") return null;
-    if (!isValidRoomCode(data.room)) return null;
+    if (!isHouse(data.room)) return null;
     return makeEnvelope(data);
   }
 
-  function sameRoom(envelope, room) {
-    return !!(envelope && normalizeRoomCode(envelope.room) === normalizeRoomCode(room));
+  function sameRoom(envelope) {
+    return !!(envelope && isHouse(envelope.room));
   }
 
   return {
-    ALPHABET,
+    HOUSE,
     ROLES,
+    TEAMS,
     TOPIC_ROOT,
     HOST_TTL_MS,
     HOST_CLAIM_WAIT_MS,
     ENVELOPE_VERSION,
-    normalizeRoomCode,
-    isValidRoomCode,
-    randomRoomCode,
+    isHouse,
     parseJoin,
-    joinSearch,
     joinPath,
+    sharePages,
+    absoluteShareUrls,
     topics,
+    teamLabel,
     authorizeAction,
     authorizeEnvelope,
     emptySeats,
     normalizeSeats,
     bindSeat,
+    seatForClient,
+    assignSeat,
     isLiveGame,
     shouldRetainPublish,
     preferLiveGame,

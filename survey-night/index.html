@@ -9,44 +9,28 @@
 <body>
   <main class="hub">
     <h1 class="wordmark">SURVEY NIGHT</h1>
-    <p class="tag">A live play-at-home survey game. Same Wi-Fi, four devices.</p>
-    <form class="room-form" id="roomForm">
-      <label for="roomCode">Room code</label>
-      <div class="room-row">
-        <input id="roomCode" name="room" maxlength="6" autocomplete="off" spellcheck="false" aria-label="Room code">
-        <button class="primary" type="submit">Use this room</button>
-        <button class="ghost" type="button" id="newRoom">New room</button>
-      </div>
-    </form>
-    <div id="joinLinks">
-      <p class="tag">Room <strong id="liveCode"></strong> — open each link on its own device.</p>
-      <div class="cards cards-4">
-        <a class="card" id="linkTv" href="tv.html">
-          <h2>TV board</h2>
-          <p>Computer or HDMI on the room screen. Tap once so the TV speaker can ding and buzz. Host stays silent.</p>
-        </a>
-        <a class="card" id="linkHost" href="host.html">
-          <h2>Host phone</h2>
-          <p>One host only. Reveals, strikes, steal, next guess, undo, fast money.</p>
-        </a>
-        <a class="card" id="linkLeft" href="buzzer.html">
-          <h2>Left family</h2>
-          <p>That family’s phone: type your team name, then buzz for the face-off.</p>
-        </a>
-        <a class="card" id="linkRight" href="buzzer.html">
-          <h2>Right family</h2>
-          <p>The other family’s phone: name + buzzer for their side.</p>
-        </a>
-      </div>
+    <p class="tag">A live play-at-home survey game. One house, four devices.</p>
+    <div class="cards cards-3">
+      <a class="card" href="tv.html">
+        <h2>TV board</h2>
+        <p>Open this on the computer (HDMI if you want). It shows the host and team-login links to send to the phones. Tap once so the TV speaker can ding and buzz.</p>
+      </a>
+      <a class="card" href="host.html">
+        <h2>Host phone</h2>
+        <p>One host only. Reveals, strikes, steal, next guess, undo, fast money.</p>
+      </a>
+      <a class="card" href="buzzer.html">
+        <h2>Team login</h2>
+        <p>Same link on two phones. First phone is team 1, second is team 2. Type your name, then buzz.</p>
+      </a>
     </div>
     <p class="how">
-      Put the TV board on the television computer, the host on one phone, and Left / Right on two other phones.
-      All four stay on the same Wi-Fi and the same room code. Two tabs on one laptop are not the living-room setup.
-      Face-off: left Control or left Shift buzzes Left; right Control or right Shift buzzes Right — or use the family phones.
+      Open the hub. Open TV on the computer, host on a phone, team login on two phones.
+      The TV board shows the host URL and the one team-login URL to send to the phones.
+      Everyone joins this house automatically — nobody types or shares a code.
+      Face-off: left Control or left Shift buzzes team 1; right Control or right Shift buzzes team 2 — or use the team phones.
       One reveal attempt per turn. Tones are generated in the browser. This game does not play show theme songs or sampled buzzers.
     </p>
   </main>
-  <script src="js/room.js"></script>
-  <script src="js/hub.js"></script>
 </body>
 </html>

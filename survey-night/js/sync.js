@@ -1,6 +1,6 @@
 /**
  * Multi-device live sync for Survey Night.
- * Host publishes game state; TV / host / family phones stay on one room code.
+ * Host publishes game state; TV / host / team phones share one house topic.
  * MQTT over a public WebSocket broker works from static GitHub Pages.
  * BroadcastChannel is only a same-browser extra, not the living-room path.
  */
@@ -56,17 +56,17 @@
 
   function createRoomSync(options) {
     const opts = options || {};
-    const room = Room.normalizeRoomCode(opts.room);
+    const room = Room.HOUSE;
     const role = opts.role || "tv";
     const clientId = opts.clientId || clientIdFor(role);
     const onState = opts.onState;
     const onAction = opts.onAction;
     const onStatus = opts.onStatus;
-    const topics = Room.topics(room);
+    const topics = Room.topics();
     let status = "connecting";
     let mqtt = null;
     const local = createLocalMirror(function (envelope) {
-      if (!Room.sameRoom(envelope, room)) return;
+      if (!Room.sameRoom(envelope)) return;
       deliver(envelope, "channel");
     });
 
@@ -76,7 +76,7 @@
     }
 
     function deliver(envelope, source) {
-      if (!envelope || !Room.sameRoom(envelope, room)) return;
+      if (!envelope || !Room.sameRoom(envelope)) return;
       if (envelope.kind === "state" && onState) onState(envelope, source);
       if (envelope.kind === "action" && onAction) {
         if (envelope.clientId === clientId) return;
@@ -93,7 +93,7 @@
       return mqtt.publish(topics.action, raw, false);
     }
 
-    if (Room.isValidRoomCode(room) && Mqtt && Mqtt.createMqttClient) {
+    if (Mqtt && Mqtt.createMqttClient) {
       mqtt = Mqtt.createMqttClient({
         urls: opts.urls || BROKERS,
         clientId: "mqtt-" + clientId,
