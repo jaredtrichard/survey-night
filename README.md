@@ -4,9 +4,20 @@ This is **Survey Night**, not Family Feud / Family Beach Feud.
 
 This repo is the playable game. Living-room play is **four devices**, one role each, all joined to the **HDMI computer**. Nobody types or shares a code.
 
-## Start the house on the HDMI computer
+## Play night (Windows HDMI computer)
 
-On the computer plugged into the TV, from this repo:
+No npm required.
+
+1. Download [`dist/SurveyNight.exe`](dist/SurveyNight.exe).
+2. Plug the computer into the TV with HDMI.
+3. Double-click `SurveyNight.exe`. It starts the local house and opens the TV board.
+4. Send the host and team-login links shown on the TV to the phones (same Wi-Fi).
+
+That exe is the house. Opening or focusing the TV board starts a **new night** and wipes leftover seats and board so phones rejoin cleanly. Do **not** use github.io or a public MQTT broker for live play.
+
+## Developer start
+
+On the HDMI computer, from this repo:
 
 ```bash
 npm start
@@ -18,13 +29,17 @@ or the same one-liner:
 node scripts/house-server.js
 ```
 
-That process is the house. It serves the pages and holds the live board and seats. It prints LAN URLs like:
+Or rebuild the Windows exe:
+
+```bash
+npm run pack
+```
+
+That process is the house. It serves the pages and holds the live board and seats. Shareable LAN links stay on the TV, for example:
 
 - TV board: `http://192.168.x.x:8787/tv.html`
 - Host phone: `http://192.168.x.x:8787/host.html`
 - Team login: `http://192.168.x.x:8787/buzzer.html`
-
-Open the TV URL on that computer (HDMI if you want). Opening or focusing that TV board starts a **new night** and wipes leftover seats and board so phones rejoin cleanly. Send the other two links to the phones. Phones must be on the same Wi-Fi. Do **not** use github.io or a public MQTT broker for live play.
 
 Optional port: `PORT=8787 npm start`.
 
