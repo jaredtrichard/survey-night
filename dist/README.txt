@@ -1,4 +1,10 @@
-SurveyNight.exe is the Windows HDMI-computer host.
+Play night (Mac): unzip SurveyNight.app.zip and double-click Survey Night.
 
-Double-click it. Plug HDMI. Send the host and team-login links from the TV.
-No npm required. Rebuild with: npm run pack
+The first time, right-click Survey Night and choose Open (unsigned Gatekeeper).
+Plug HDMI. Send the host and team-login links from the TV.
+No npm required. Keep the app running until the night is over.
+
+Optional Intel Mac: unzip SurveyNight-intel.app.zip
+Optional Windows: double-click SurveyNight.exe
+
+Rebuild with: npm run pack

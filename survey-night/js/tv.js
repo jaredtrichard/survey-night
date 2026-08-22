@@ -183,11 +183,11 @@
   function fillShareButtons() {
     const lead = document.querySelector(".tv-share-lead");
     if (!shareUrls.host || !shareUrls.team) {
-      if (shareHost) shareHost.textContent = "Run npm start on this HDMI computer";
-      if (shareTeam) shareTeam.textContent = "Then open the LAN TV address it prints";
+      if (shareHost) shareHost.textContent = "Open Survey Night on this HDMI Mac";
+      if (shareTeam) shareTeam.textContent = "Then use the TV board it launches";
       if (lead) {
         lead.textContent =
-          "This TV is not the house yet. On the HDMI computer run npm start and open the LAN TV URL. Do not send github.io links to the phones.";
+          "This TV is not the house yet. On the HDMI Mac, double-click Survey Night and use the TV board it opens. Do not send github.io links to the phones.";
       }
       return;
     }
