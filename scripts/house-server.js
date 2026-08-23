@@ -123,17 +123,21 @@ function createHouseServer(options) {
       send(res, 403, { "Content-Type": "text/plain; charset=utf-8" }, "Forbidden\n");
       return;
     }
-    fs.stat(file, function (err, stat) {
-      if (err || !stat.isFile()) {
+    fs.readFile(file, function (readErr, data) {
+      if (readErr) {
         send(res, 404, { "Content-Type": "text/plain; charset=utf-8" }, "Not found\n");
         return;
       }
       const ext = path.extname(file).toLowerCase();
-      res.writeHead(200, {
-        "Content-Type": MIME[ext] || "application/octet-stream",
-        "Cache-Control": ext === ".html" ? "no-store" : "public, max-age=60",
-      });
-      fs.createReadStream(file).pipe(res);
+      send(
+        res,
+        200,
+        {
+          "Content-Type": MIME[ext] || "application/octet-stream",
+          "Cache-Control": ext === ".html" ? "no-store" : "public, max-age=60",
+        },
+        data
+      );
     });
   }
 

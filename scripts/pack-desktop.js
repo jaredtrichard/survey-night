@@ -22,6 +22,7 @@ const MAC_INTEL_APP_NAME = "Survey Night Intel.app";
 const MAC_ZIP = path.join(DIST, "SurveyNight.app.zip");
 const MAC_INTEL_ZIP = path.join(DIST, "SurveyNight-intel.app.zip");
 const EXECUTABLE_NAME = "Survey Night";
+const HOUSE_BINARY_NAME = "survey-night-house";
 const ENTRY = path.join("scripts", "desktop-host.js");
 const LDID_URL =
   "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/ldid_linux_x86_64";
@@ -92,6 +93,8 @@ function infoPlist(options) {
     "  <string>1.0</string>",
     "  <key>LSMinimumSystemVersion</key>",
     "  <string>11.0</string>",
+    "  <key>LSUIElement</key>",
+    "  <true/>",
     "  <key>NSAppSleepDisabled</key>",
     "  <true/>",
     "  <key>NSHighResolutionCapable</key>",
@@ -110,8 +113,36 @@ function appPaths(dist, appName) {
   const appDir = path.join(dist, appName || MAC_APP_NAME);
   const contents = path.join(appDir, "Contents");
   const macos = path.join(contents, "MacOS");
-  const binary = path.join(macos, EXECUTABLE_NAME);
-  return { appDir, contents, macos, binary };
+  const resources = path.join(contents, "Resources");
+  const launcher = path.join(macos, EXECUTABLE_NAME);
+  const binary = path.join(macos, HOUSE_BINARY_NAME);
+  return { appDir, contents, macos, resources, launcher, binary };
+}
+
+function macLauncherScript() {
+  return [
+    "#!/bin/bash",
+    "# Starts the local house without a native AppKit window.",
+    "# The captain-visible UI is the browser TV board.",
+    'HERE="$(cd "$(dirname "$0")" && pwd)"',
+    'GAME="$HERE/../Resources/survey-night"',
+    'export SURVEY_NIGHT_ROOT="$(cd "$GAME" && pwd)"',
+    'exec "$HERE/' + HOUSE_BINARY_NAME + '" "$@"',
+    "",
+  ].join("\n");
+}
+
+function copyGameResources(destDir) {
+  const src = path.join(ROOT, "survey-night");
+  if (!fs.existsSync(path.join(src, "tv.html"))) {
+    throw new Error("Game files are missing at " + src);
+  }
+  fs.mkdirSync(path.dirname(destDir), { recursive: true });
+  if (fs.existsSync(destDir)) {
+    fs.rmSync(destDir, { recursive: true, force: true });
+  }
+  fs.cpSync(src, destDir, { recursive: true });
+  return destDir;
 }
 
 function readMagic(filePath, length) {
@@ -228,6 +259,7 @@ function wrapMacApp(options) {
   const dist = opts.dist || DIST;
   const paths = appPaths(dist, opts.appName);
   fs.mkdirSync(paths.macos, { recursive: true });
+  fs.mkdirSync(paths.resources, { recursive: true });
   if (opts.binary) {
     const from = path.resolve(opts.binary);
     if (from !== paths.binary) {
@@ -238,6 +270,9 @@ function wrapMacApp(options) {
     throw new Error("Mac host binary is missing at " + paths.binary);
   }
   fs.chmodSync(paths.binary, 0o755);
+  fs.writeFileSync(paths.launcher, macLauncherScript());
+  fs.chmodSync(paths.launcher, 0o755);
+  copyGameResources(path.join(paths.resources, "survey-night"));
   fs.writeFileSync(
     path.join(paths.contents, "Info.plist"),
     infoPlist({
@@ -330,6 +365,9 @@ function pack(options) {
     let paths = null;
     if (spec.kind === "app") {
       paths = appPaths(dist, spec.appName);
+      if (opts.wrap !== false && !opts.spawnSync && fs.existsSync(paths.appDir)) {
+        fs.rmSync(paths.appDir, { recursive: true, force: true });
+      }
       fs.mkdirSync(paths.macos, { recursive: true });
       output = paths.binary;
     }
@@ -401,7 +439,11 @@ function printPacked(result) {
       const bytes = fs.statSync(item.zip).size;
       process.stdout.write("Wrote " + item.zip + " (" + bytes + " bytes) for " + item.target + "\n");
       if (item.appDir) {
-        const host = path.join(item.appDir, "Contents", "MacOS", EXECUTABLE_NAME);
+        const host = path.join(item.appDir, "Contents", "MacOS", HOUSE_BINARY_NAME);
+        const launcher = path.join(item.appDir, "Contents", "MacOS", EXECUTABLE_NAME);
+        if (fs.existsSync(launcher)) {
+          process.stdout.write("  Launcher: " + launcher + "\n");
+        }
         if (isMachO(host)) {
           process.stdout.write(
             "  Mach-O host: " + host + (hasAdHocSignature(host) ? " (ad-hoc signed)\n" : "\n")
@@ -443,6 +485,8 @@ module.exports = {
   adhocSign,
   infoPlist,
   appPaths,
+  macLauncherScript,
+  copyGameResources,
   parseOnly,
   EXE,
   DIST,
@@ -454,5 +498,6 @@ module.exports = {
   MAC_ZIP,
   MAC_INTEL_ZIP,
   EXECUTABLE_NAME,
+  HOUSE_BINARY_NAME,
   SPECS,
 };
