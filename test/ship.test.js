@@ -102,14 +102,24 @@ test("live play is the HDMI computer, not github.io MQTT", () => {
         "print('HAS_APP', int(any(n.startswith('Survey Night.app/') for n in names)))",
         "plist = z.read('Survey Night.app/Contents/Info.plist').decode('utf-8')",
         "print('PLIST', plist.replace('\\n', ' | '))",
-        "exe = 'Survey Night.app/Contents/MacOS/Survey Night'",
-        "info = z.getinfo(exe)",
+        "launcher = 'Survey Night.app/Contents/MacOS/Survey Night'",
+        "ldata = z.read(launcher)",
+        "lmode = (z.getinfo(launcher).external_attr >> 16) & 0o777",
+        "print('LAUNCHER_SCRIPT', int(ldata.startswith(b'#!')))",
+        "print('LAUNCHER_MODE', oct(lmode))",
+        "host = 'Survey Night.app/Contents/MacOS/survey-night-house'",
+        "info = z.getinfo(host)",
         "mode = (info.external_attr >> 16) & 0o777",
-        "data = z.read(exe)",
+        "data = z.read(host)",
         "print('SIZE', len(data))",
         "print('MAGIC', data[:4].hex())",
         "print('MODE', oct(mode))",
         "print('SIGNED', int(bytes.fromhex('fade0cc0') in data))",
+        "tv = 'Survey Night.app/Contents/Resources/survey-night/tv.html'",
+        "css = 'Survey Night.app/Contents/Resources/survey-night/css/app.css'",
+        "print('HAS_TV', int(tv in names))",
+        "print('HAS_CSS', int(css in names))",
+        "print('TV_MARK', int(b'SURVEY NIGHT' in z.read(tv)))",
       ].join("\n"),
       zipPath,
     ],
@@ -119,10 +129,16 @@ test("live play is the HDMI computer, not github.io MQTT", () => {
   assert.match(inspect.stdout, /HAS_APP 1/);
   assert.match(inspect.stdout, /CFBundleExecutable/);
   assert.match(inspect.stdout, /NSAppSleepDisabled/);
+  assert.match(inspect.stdout, /LSUIElement/);
   assert.match(inspect.stdout, /Survey Night/);
+  assert.match(inspect.stdout, /LAUNCHER_SCRIPT 1/);
+  assert.match(inspect.stdout, /LAUNCHER_MODE 0o755/);
   assert.match(inspect.stdout, /MAGIC cffaedfe|MAGIC feedfacf|MAGIC cafebabe/);
   assert.match(inspect.stdout, /MODE 0o755/);
   assert.match(inspect.stdout, /SIGNED 1/);
+  assert.match(inspect.stdout, /HAS_TV 1/);
+  assert.match(inspect.stdout, /HAS_CSS 1/);
+  assert.match(inspect.stdout, /TV_MARK 1/);
   const sizeLine = inspect.stdout.split("\n").find(function (line) {
     return line.startsWith("SIZE ");
   });

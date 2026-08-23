@@ -21,6 +21,23 @@ function close(server) {
   });
 }
 
+function getText(port, urlPath) {
+  return new Promise(function (resolve, reject) {
+    http
+      .get({ hostname: "127.0.0.1", port: port, path: urlPath }, function (res) {
+        let raw = "";
+        res.setEncoding("utf8");
+        res.on("data", function (chunk) {
+          raw += chunk;
+        });
+        res.on("end", function () {
+          resolve({ status: res.statusCode, body: raw });
+        });
+      })
+      .on("error", reject);
+  });
+}
+
 function getJson(port, path) {
   return new Promise(function (resolve, reject) {
     http
@@ -164,6 +181,29 @@ test("POST /house/new-night wipes leftover live state", async () => {
     assert.ok(reset.body.snapshot.nightId > 2);
     const snap = await getJson(port, "/house/snapshot");
     assert.equal(snap.body.game, null);
+  } finally {
+    await close(server);
+  }
+});
+
+test("house serves the painted TV board and share-link assets", async () => {
+  const server = createHouseServer({ nics: {} });
+  const port = await listen(server);
+  try {
+    const page = await getText(port, "/tv.html");
+    assert.equal(page.status, 200);
+    assert.match(page.body, /SURVEY NIGHT/);
+    assert.match(page.body, /shareHost/);
+    assert.match(page.body, /shareTeam/);
+    assert.match(page.body, /css\/app\.css/);
+    const css = await getText(port, "/css/app.css");
+    assert.equal(css.status, 200);
+    assert.match(css.body, /--night/);
+    const js = await getText(port, "/js/tv.js");
+    assert.equal(js.status, 200);
+    assert.match(js.body, /shareUrlsForDisplay/);
+    const missing = await getText(port, "/nope.html");
+    assert.equal(missing.status, 404);
   } finally {
     await close(server);
   }

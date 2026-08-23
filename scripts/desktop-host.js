@@ -6,6 +6,7 @@
 "use strict";
 
 const { spawn } = require("child_process");
+const fs = require("fs");
 const path = require("path");
 const {
   DEFAULT_PORT,
@@ -14,10 +15,19 @@ const {
   defaultGameRoot,
 } = require("./house-server.js");
 
+function unpackedResourceRoot(execPath) {
+  return path.resolve(path.dirname(execPath || process.execPath), "..", "Resources", "survey-night");
+}
+
 function gameRoot(env) {
   const e = env || process;
-  if (e.env && e.env.SURVEY_NIGHT_ROOT) return path.resolve(e.env.SURVEY_NIGHT_ROOT);
-  if (e.pkg) return path.join(__dirname, "..", "survey-night");
+  const environ = e.env || {};
+  if (environ.SURVEY_NIGHT_ROOT) return path.resolve(environ.SURVEY_NIGHT_ROOT);
+  if (e.pkg) {
+    const unpacked = unpackedResourceRoot(e.execPath || process.execPath);
+    if (fs.existsSync(path.join(unpacked, "tv.html"))) return unpacked;
+    return path.join(__dirname, "..", "survey-night");
+  }
   return defaultGameRoot();
 }
 
@@ -52,7 +62,7 @@ function openUrl(url, platform, spawnFn) {
 
 function keepRunningMessage(platform) {
   if ((platform || process.platform) === "darwin") {
-    return "Leave Survey Night in the Dock until the night is over. Quitting it stops the house.";
+    return "Leave this HDMI computer on until the night is over. Quitting Survey Night stops the house.";
   }
   return "Leave this window open. Closing it stops the house.";
 }
@@ -75,7 +85,10 @@ function printBanner(lan, platform) {
 
 function startDesktopHost(options) {
   const opts = options || {};
-  const port = Number(opts.port || process.env.PORT || DEFAULT_PORT);
+  const port =
+    opts.port != null && opts.port !== ""
+      ? Number(opts.port)
+      : Number(process.env.PORT || DEFAULT_PORT);
   const root = opts.root || gameRoot();
   const platform = opts.platform || process.platform;
   const opener = opts.openUrl || function (url) {
@@ -88,13 +101,22 @@ function startDesktopHost(options) {
     nics: opts.nics,
   });
 
+  function boundPort() {
+    const addr = server.address();
+    if (addr && addr.port) return addr.port;
+    return port || DEFAULT_PORT;
+  }
+
   function openTv() {
-    return opener(tvBoardUrl(port));
+    return opener(tvBoardUrl(boundPort()));
   }
 
   server.listen(port, "0.0.0.0", function () {
     const addr = server.address();
     const lan = advertisedLan(addr.port, opts.nics);
+    if (!fs.existsSync(path.join(root, "tv.html"))) {
+      process.stderr.write("Survey Night could not find the TV board files at " + root + "\n");
+    }
     printBanner(lan, platform);
     openTv();
     if (opts.onListen) opts.onListen(lan);
@@ -122,6 +144,7 @@ if (require.main === module) {
 
 module.exports = {
   gameRoot,
+  unpackedResourceRoot,
   tvBoardUrl,
   openBrowserCommand,
   openUrl,
