@@ -65,6 +65,9 @@ test("join UI has one team login and no room codes or family-side links", () => 
   assert.equal(/left family|right family|team=left|team=right/i.test(tvHtml + tvJs), false);
   assert.match(tvJs, /shareUrlsForDisplay/);
   assert.ok(!fs.existsSync(path.join(ROOT, "js/hub.js")));
+  assert.equal(/NEXT_GUESS|Next guess|next-guess/i.test(host), false);
+  assert.equal(/next guess/i.test(hub), false);
+  assert.equal(/next guess when the host continues/i.test(tv), false);
 });
 
 test("live play is the HDMI computer, not github.io MQTT", () => {
@@ -120,6 +123,8 @@ test("live play is the HDMI computer, not github.io MQTT", () => {
         "print('HAS_TV', int(tv in names))",
         "print('HAS_CSS', int(css in names))",
         "print('TV_MARK', int(b'SURVEY NIGHT' in z.read(tv)))",
+        "host_js = z.read('Survey Night.app/Contents/Resources/survey-night/js/host.js')",
+        "print('HOST_NEXT_GUESS', int(b'NEXT_GUESS' in host_js or b'Next guess' in host_js))",
       ].join("\n"),
       zipPath,
     ],
@@ -139,6 +144,7 @@ test("live play is the HDMI computer, not github.io MQTT", () => {
   assert.match(inspect.stdout, /HAS_TV 1/);
   assert.match(inspect.stdout, /HAS_CSS 1/);
   assert.match(inspect.stdout, /TV_MARK 1/);
+  assert.match(inspect.stdout, /HOST_NEXT_GUESS 0/);
   const sizeLine = inspect.stdout.split("\n").find(function (line) {
     return line.startsWith("SIZE ");
   });

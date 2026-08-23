@@ -276,10 +276,7 @@
       bits.push('<button class="primary" data-act="PLAY">Play (P)</button>');
       bits.push('<button class="ghost" data-act="PASS">Pass (O)</button>');
     }
-    if (state.phase === "playing" && !state.guessReady) {
-      bits.push('<button class="primary wide" data-act="NEXT_GUESS">Next guess</button>');
-    }
-    if (state.phase === "playing" && state.guessReady) {
+    if (state.phase === "playing") {
       bits.push('<button class="danger wide" data-act="STRIKE">Strike (X)</button>');
     }
     if (state.phase === "steal") {
@@ -392,7 +389,7 @@
       "</div>" +
       answerButtons(state) +
       controlButtons(state) +
-      '<p class="keys">One guess per turn. Next guess after a hit. 1–8 reveal · 0 miss · X strike · left/right Control or Shift buzz team 1 / team 2 · P play · O pass · U undo · N next · F fast money</p>' +
+      '<p class="keys">1–8 reveal · 0 miss · X strike · left/right Control or Shift buzz team 1 / team 2 · P play · O pass · U undo · N next · F fast money</p>' +
       settingsPanelHtml() +
       houseFooter()
     );
@@ -421,7 +418,6 @@
     if (name === "STRIKE") return dispatch({ type: "STRIKE" });
     if (name === "PLAY") return dispatch({ type: "PLAY" });
     if (name === "PASS") return dispatch({ type: "PASS" });
-    if (name === "NEXT_GUESS") return dispatch({ type: "NEXT_GUESS" });
     if (name === "NEXT_ROUND") return dispatch({ type: "NEXT_ROUND" });
     if (name === "START_FAST_MONEY") return dispatch({ type: "START_FAST_MONEY" });
     if (name === "START_FAST_MONEY_LEFT") {
@@ -543,11 +539,6 @@
     if (key === "o" || key === "O") {
       event.preventDefault();
       act("PASS");
-      return;
-    }
-    if (key === "g" || key === "G" || key === " ") {
-      event.preventDefault();
-      act("NEXT_GUESS");
       return;
     }
     if (key === "n" || key === "N") {

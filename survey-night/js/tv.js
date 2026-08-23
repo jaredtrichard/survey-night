@@ -72,8 +72,7 @@
     }
     if (state.phase === "faceoff") return "Face-off. First buzz can take the guess.";
     if (state.phase === "playing") {
-      const turn = state.guessReady ? " has the board." : " — next guess when the host continues.";
-      return state.teams[state.control].name + turn;
+      return state.teams[state.control].name + " has the board.";
     }
     if (state.phase === "steal") {
       const stealing = SurveyNight.opposite(state.control);

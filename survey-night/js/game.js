@@ -322,20 +322,31 @@
     return state;
   }
 
+  function takePlayingGuess(state) {
+    if (state.phase !== "playing") return false;
+    if (state.awarded) return false;
+    state.guessReady = true;
+    return true;
+  }
+
   function applyPlayingReveal(state, index) {
     if (state.phase !== "playing") return fail(state, "A team is not playing the board.");
-    if (!state.guessReady) return fail(state, "Wait for the next guess.");
+    if (!takePlayingGuess(state)) return fail(state, "This round is already scored.");
     const answer = revealAnswer(state, index);
     if (!answer) return state;
-    state.guessReady = false;
     setEvent(state, "REVEAL", { index, points: answer.points, text: answer.text });
-    if (allRevealed(state)) awardIfNeeded(state, state.control);
+    if (allRevealed(state)) {
+      awardIfNeeded(state, state.control);
+      state.guessReady = false;
+    } else {
+      state.guessReady = true;
+    }
     return state;
   }
 
   function applyStrike(state) {
     if (state.phase !== "playing") return fail(state, "Strikes only count while a team is playing.");
-    if (!state.guessReady) return fail(state, "Wait for the next guess.");
+    if (!takePlayingGuess(state)) return fail(state, "This round is already scored.");
     state.strikes += 1;
     state.error = null;
     if (state.strikes >= MAX_STRIKES) {
@@ -374,12 +385,10 @@
   }
 
   function applyNextGuess(state) {
-    if (state.phase !== "playing") return fail(state, "Next guess is only while a team is playing.");
+    if (state.phase !== "playing") return fail(state, "Guesses are only while a team is playing.");
     if (state.awarded) return fail(state, "This round is already scored.");
-    if (state.guessReady) return fail(state, "A guess is already open.");
     state.guessReady = true;
     state.error = null;
-    setEvent(state, "NEXT_GUESS", { control: state.control });
     return state;
   }
 
@@ -393,7 +402,10 @@
         !state.faceOff.awaitingPlayPass
       );
     }
-    if (state.phase === "playing" || state.phase === "steal") {
+    if (state.phase === "playing") {
+      return !state.awarded;
+    }
+    if (state.phase === "steal") {
       return !!state.guessReady;
     }
     if (state.phase === "fast_money" && state.fastMoney && state.fastMoney.stage === "answer") {
