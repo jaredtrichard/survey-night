@@ -39,18 +39,10 @@ function playFaceOffTopAnswer(game, team = "left") {
 }
 
 function playReveal(game, index) {
-  const state = game.getState();
-  if (state.phase === "playing" && !state.guessReady) {
-    game.dispatch({ type: "NEXT_GUESS" });
-  }
   return game.dispatch({ type: "REVEAL", payload: { index } });
 }
 
 function playStrike(game) {
-  const state = game.getState();
-  if (state.phase === "playing" && !state.guessReady) {
-    game.dispatch({ type: "NEXT_GUESS" });
-  }
   return game.dispatch({ type: "STRIKE" });
 }
 
